@@ -72,6 +72,18 @@ Use Compose commands (`stop`/`start`, `restart`) so the hook runs. A plain
 It deliberately provides no gateway or DNS, so VMs keep the default route and
 DNS they get from `vmbr0`.
 
+## DHCP leases
+
+The `dnsmasq` DHCP leases are persisted on the host at:
+
+```
+./dnsmasq/leases/dnsmasq.leases
+```
+
+The `dnsmasq` service mounts `./dnsmasq/leases` at `/var/lib/dnsmasq`, and the
+config sets `dhcp-leasefile=/var/lib/dnsmasq/dnsmasq.leases`. Leases therefore
+survive container restarts and recreation.
+
 ## PBS
 
 Proxmox Backup Server runs alongside the cluster:

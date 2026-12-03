@@ -117,6 +117,7 @@ services:
         ipv4_address: 10.50.0.10
     volumes:
       - ./dnsmasq/dnsmasq.conf:/etc/dnsmasq.conf:ro
+      - ./dnsmasq/leases:/var/lib/dnsmasq
     restart: always
 
 networks:

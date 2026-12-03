@@ -6,6 +6,8 @@ services:
     networks:
       - default
       - vmbr1
+    post_start:
+      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE1_VMBR1_IP:-10.50.0.11/24}
     environment:
       PASSWORD: "${PASSWORD:-root}"
       SSH_ENABLE: "${SSH_ENABLE:-N}"
@@ -34,6 +36,8 @@ services:
     networks:
       - default
       - vmbr1
+    post_start:
+      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE2_VMBR1_IP:-10.50.0.12/24}
     environment:
       PASSWORD: "${PASSWORD:-root}"
       SSH_ENABLE: "${SSH_ENABLE:-N}"
@@ -62,6 +66,8 @@ services:
     networks:
       - default
       - vmbr1
+    post_start:
+      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE3_VMBR1_IP:-10.50.0.13/24}
     environment:
       PASSWORD: "${PASSWORD:-root}"
       SSH_ENABLE: "${SSH_ENABLE:-N}"
@@ -81,6 +87,23 @@ services:
           create_host_path: false
     restart: always
     privileged: true
+    stop_grace_period: 2m
+
+  pbs:
+    hostname: pbs
+    image: dockurr/proxmox-backup:latest
+    container_name: pbs
+    environment:
+      TZ: "UTC"
+      PASSWORD: "${PASSWORD:-root}"
+    ports:
+      - "${PBS_HTTPS_PORT:-10480}:8007"
+    tmpfs:
+      - /run
+    volumes:
+      - ./storage/pbs/config:/etc/proxmox-backup
+      - ./storage/pbs/data:/var/lib/proxmox-backup
+    restart: always
     stop_grace_period: 2m
 
   dnsmasq:

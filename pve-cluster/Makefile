@@ -6,7 +6,7 @@ start:
 	docker compose up -d
 
 network:
-	./scripts/network.sh
+	./scripts/vmbr1.sh host
 
 shared:
 	./scripts/shared.sh

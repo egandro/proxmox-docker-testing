@@ -61,12 +61,25 @@ The three nodes share an isolated L2 segment on `vmbr1`:
 | `pve3` | `10.50.0.13/24` |
 
 The addresses come from `.env` (`PVE1_VMBR1_IP`, `PVE2_VMBR1_IP`, `PVE3_VMBR1_IP`).
-`make network` waits for PVE on each node, creates the bridge and registers it
-in `/etc/network/interfaces` so it shows up in the PVE UI.
+`post_start` recreates `vmbr1` immediately on every Compose start/restart, so
+`docker compose stop pve2 && docker compose start pve2` restores the bridge.
+`make network` additionally updates the PVE UI stanza after boot.
+
+Use Compose commands (`stop`/`start`, `restart`) so the hook runs. A plain
+`docker restart pve2` bypasses `post_start`.
 
 `vmbr1` runs an IP-only DHCP server (`dnsmasq`) for `10.50.0.100–199`.
 It deliberately provides no gateway or DNS, so VMs keep the default route and
 DNS they get from `vmbr0`.
+
+## PBS
+
+Proxmox Backup Server runs alongside the cluster:
+
+- URL: `https://127.0.0.5:10480`
+- Port comes from `PBS_HTTPS_PORT` in `.env`
+- Not attached to `vmbr1`; it only uses the default Docker network
+- Data lives in `./storage/pbs`
 
 ## Integrate storage and use it
 

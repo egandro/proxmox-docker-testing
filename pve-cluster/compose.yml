@@ -1,0 +1,72 @@
+services:
+  pve1:
+    hostname: pve1
+    image: dockurr/proxmox:latest
+    container_name: pve1
+    environment:
+      PASSWORD: "${PASSWORD:-root}"
+      SSH_ENABLE: "${SSH_ENABLE:-N}"
+    ports:
+      - "${PVE1_HTTPS_PORT:-10180}:8006"
+      - "${PVE1_SSH_PORT:-10122}:22"
+    volumes:
+      - ./storage/pve1/data:/var/lib/vz
+      - ./storage/pve1/config:/var/lib/pve-cluster
+      - ./shared:/shared
+      - type: bind
+        source: "${SSH_AUTHORIZED_KEY:-/dev/null}"
+        target: /run/ssh-imports/authorized_keys.in
+        read_only: true
+        bind:
+          create_host_path: false
+    restart: always
+    privileged: true
+    stop_grace_period: 2m
+
+  pve2:
+    hostname: pve2
+    image: dockurr/proxmox:latest
+    container_name: pve2
+    environment:
+      PASSWORD: "${PASSWORD:-root}"
+      SSH_ENABLE: "${SSH_ENABLE:-N}"
+    ports:
+      - "${PVE2_HTTPS_PORT:-10280}:8006"
+      - "${PVE2_SSH_PORT:-10222}:22"
+    volumes:
+      - ./storage/pve2/data:/var/lib/vz
+      - ./storage/pve2/config:/var/lib/pve-cluster
+      - ./shared:/shared
+      - type: bind
+        source: "${SSH_AUTHORIZED_KEY:-/dev/null}"
+        target: /run/ssh-imports/authorized_keys.in
+        read_only: true
+        bind:
+          create_host_path: false
+    restart: always
+    privileged: true
+    stop_grace_period: 2m
+
+  pve3:
+    hostname: pve3
+    image: dockurr/proxmox:latest
+    container_name: pve3
+    environment:
+      PASSWORD: "${PASSWORD:-root}"
+      SSH_ENABLE: "${SSH_ENABLE:-N}"
+    ports:
+      - "${PVE3_HTTPS_PORT:-10380}:8006"
+      - "${PVE3_SSH_PORT:-10322}:22"
+    volumes:
+      - ./storage/pve3/data:/var/lib/vz
+      - ./storage/pve3/config:/var/lib/pve-cluster
+      - ./shared:/shared
+      - type: bind
+        source: "${SSH_AUTHORIZED_KEY:-/dev/null}"
+        target: /run/ssh-imports/authorized_keys.in
+        read_only: true
+        bind:
+          create_host_path: false
+    restart: always
+    privileged: true
+    stop_grace_period: 2m

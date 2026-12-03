@@ -14,30 +14,37 @@ EOF
   exit 1
 }
 
-detect_dev() {
-  local i dev=""
+find_dev() {
+  local ip="$1"
 
-  while IFS= read -r i; do
-    case "$i" in
-      lo|eth0|"$bridge"|tap*|vmbr*) continue ;;
-      *) dev="$i"; break ;;
-    esac
-  done < <(ip -o link show | awk -F': ' '{print $2}' | cut -d@ -f1)
+  ip -o -4 addr show |
+    awk -v ip="$ip" -v br="$bridge" '$2 != br && index($4, ip "/") == 1 { print $2; exit }' |
+    cut -d@ -f1
+}
 
-  if [ -z "$dev" ]; then
-    echo "Could not find the second network interface for $bridge." >&2
-    return 1
-  fi
-
-  printf '%s\n' "$dev"
+find_bridge_port() {
+  ip -o link show master "$bridge" |
+    awk -F': ' '{ print $2; exit }' |
+    cut -d@ -f1
 }
 
 link() {
   local cidr="${1:-}"
-  local dev
+  local ip dev
 
   [ -n "$cidr" ] || usage
-  dev="$(detect_dev)"
+  ip="${cidr%%/*}"
+
+  if grep -q "inet $ip/" < <(ip -o -4 addr show dev "$bridge" 2>/dev/null); then
+    echo "$bridge already has $cidr."
+    return 0
+  fi
+
+  dev="$(find_dev "$ip")"
+  if [ -z "$dev" ]; then
+    echo "Could not find interface with $ip." >&2
+    return 1
+  fi
 
   ip addr flush dev "$dev"
   ip link set "$dev" up
@@ -54,7 +61,12 @@ config() {
   local dev tmp
 
   [ -n "$cidr" ] || usage
-  dev="$(detect_dev)"
+
+  dev="$(find_bridge_port)"
+  if [ -z "$dev" ]; then
+    echo "Could not find the $bridge port." >&2
+    return 1
+  fi
 
   # Remove any previously generated stanza for the bridge.
   tmp="$(mktemp)"
@@ -120,7 +132,7 @@ host() {
     done
 
     echo "==> $name ($ip)"
-    docker exec "$name" /bin/bash /usr/local/bin/scripts/vmbr1.sh all "$ip"
+    docker exec "$name" /bin/bash /usr/local/bin/scripts/vmbr1.sh all "$ip/${VMBR1_PREFIX}"
   done
 }
 

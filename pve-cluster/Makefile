@@ -1,9 +1,15 @@
-.PHONY: start stop clean ps logs network shared
+.PHONY: start prepare stop clean ps logs network shared
 
 up: start network shared
 
-start:
+start: prepare
 	docker compose up -d
+
+prepare:
+	@docker run --rm --user 0:0 \
+		-v "$(CURDIR)/storage:/storage" \
+		--entrypoint /bin/bash smallstep/step-ca:latest \
+		-c 'mkdir -p /storage/step-ca/certs && chown -R 1000:1000 /storage/step-ca'
 
 network:
 	./scripts/vmbr1.sh host

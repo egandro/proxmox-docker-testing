@@ -83,6 +83,19 @@ services:
     privileged: true
     stop_grace_period: 2m
 
+  dnsmasq:
+    image: dockurr/dnsmasq:latest
+    container_name: dnsmasq
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+    networks:
+      vmbr1:
+        ipv4_address: 10.50.0.10
+    volumes:
+      - ./dnsmasq/dnsmasq.conf:/etc/dnsmasq.conf:ro
+    restart: always
+
 networks:
   vmbr1:
     internal: true

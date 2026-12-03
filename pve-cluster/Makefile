@@ -1,7 +1,15 @@
-.PHONY: start stop clean ps logs
+.PHONY: start stop clean ps logs network shared
+
+up: start network
 
 start:
 	docker compose up -d
+
+network:
+	./scripts/network.sh
+
+shared:
+	./scripts/shared.sh
 
 stop:
 	docker compose down

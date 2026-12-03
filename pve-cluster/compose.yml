@@ -3,6 +3,9 @@ services:
     hostname: pve1
     image: dockurr/proxmox:latest
     container_name: pve1
+    networks:
+      - default
+      - vmbr1
     environment:
       PASSWORD: "${PASSWORD:-root}"
       SSH_ENABLE: "${SSH_ENABLE:-N}"
@@ -13,6 +16,7 @@ services:
       - ./storage/pve1/data:/var/lib/vz
       - ./storage/pve1/config:/var/lib/pve-cluster
       - ./shared:/shared
+      - ./scripts:/usr/local/bin/scripts:ro
       - type: bind
         source: "${SSH_AUTHORIZED_KEY:-/dev/null}"
         target: /run/ssh-imports/authorized_keys.in
@@ -27,6 +31,9 @@ services:
     hostname: pve2
     image: dockurr/proxmox:latest
     container_name: pve2
+    networks:
+      - default
+      - vmbr1
     environment:
       PASSWORD: "${PASSWORD:-root}"
       SSH_ENABLE: "${SSH_ENABLE:-N}"
@@ -37,6 +44,7 @@ services:
       - ./storage/pve2/data:/var/lib/vz
       - ./storage/pve2/config:/var/lib/pve-cluster
       - ./shared:/shared
+      - ./scripts:/usr/local/bin/scripts:ro
       - type: bind
         source: "${SSH_AUTHORIZED_KEY:-/dev/null}"
         target: /run/ssh-imports/authorized_keys.in
@@ -51,6 +59,9 @@ services:
     hostname: pve3
     image: dockurr/proxmox:latest
     container_name: pve3
+    networks:
+      - default
+      - vmbr1
     environment:
       PASSWORD: "${PASSWORD:-root}"
       SSH_ENABLE: "${SSH_ENABLE:-N}"
@@ -61,6 +72,7 @@ services:
       - ./storage/pve3/data:/var/lib/vz
       - ./storage/pve3/config:/var/lib/pve-cluster
       - ./shared:/shared
+      - ./scripts:/usr/local/bin/scripts:ro
       - type: bind
         source: "${SSH_AUTHORIZED_KEY:-/dev/null}"
         target: /run/ssh-imports/authorized_keys.in
@@ -70,3 +82,10 @@ services:
     restart: always
     privileged: true
     stop_grace_period: 2m
+
+networks:
+  vmbr1:
+    internal: true
+    ipam:
+      config:
+        - subnet: "${VMBR1_SUBNET:-10.50.0.0/24}"

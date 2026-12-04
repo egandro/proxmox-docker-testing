@@ -32,8 +32,8 @@ stop:
 # use: sudo make clean
 clean:
 	-docker compose down
-	# ./shared is intentionally left intact
-	rm -rf ./storage
+	# Keep shared templates, ISOs, and PBS data.
+	rm -rf ./storage ./shared/images ./shared/import
 
 ps:
 	docker compose ps

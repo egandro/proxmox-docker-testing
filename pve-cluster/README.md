@@ -18,7 +18,8 @@ make start
 make stop
 ```
 
-`make clean` removes `./storage` but intentionally leaves `./shared` intact.
+`make clean` removes `./storage`, `./shared/images`, and `./shared/import`, but
+keeps shared templates, ISOs, and `./shared/pbs` intact.
 
 After the containers are up:
 

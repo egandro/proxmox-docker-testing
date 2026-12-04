@@ -3,6 +3,8 @@ services:
     hostname: pve1.${LAB_DOMAIN}
     image: dockurr/proxmox:latest
     container_name: pve1
+    dns_search:
+      - .
     depends_on:
       step-ca:
         condition: service_healthy
@@ -41,6 +43,8 @@ services:
     hostname: pve2.${LAB_DOMAIN}
     image: dockurr/proxmox:latest
     container_name: pve2
+    dns_search:
+      - .
     depends_on:
       step-ca:
         condition: service_healthy
@@ -79,6 +83,8 @@ services:
     hostname: pve3.${LAB_DOMAIN}
     image: dockurr/proxmox:latest
     container_name: pve3
+    dns_search:
+      - .
     depends_on:
       step-ca:
         condition: service_healthy
@@ -117,6 +123,8 @@ services:
     hostname: pbs.${LAB_DOMAIN}
     image: dockurr/proxmox-backup:latest
     container_name: pbs
+    dns_search:
+      - .
     depends_on:
       step-ca:
         condition: service_healthy
@@ -129,8 +137,10 @@ services:
     environment:
       TZ: "UTC"
       PASSWORD: "${PASSWORD:-root}"
+      SSH_ENABLE: "${SSH_ENABLE:-N}"
     ports:
       - "${PBS_HTTPS_PORT:-10480}:8007"
+      - "${PBS_SSH_PORT:-10422}:22"
     tmpfs:
       - /run
     volumes:
@@ -138,6 +148,12 @@ services:
       - ./storage/pbs/data:/var/lib/proxmox-backup
       - ./scripts:/usr/local/bin/scripts:ro
       - ./storage/step-ca/certs:/etc/lab-ca:ro
+      - type: bind
+        source: "${SSH_AUTHORIZED_KEY:-/dev/null}"
+        target: /run/ssh-imports/authorized_keys.in
+        read_only: true
+        bind:
+          create_host_path: false
     restart: always
     stop_grace_period: 2m
 
@@ -145,6 +161,8 @@ services:
     hostname: dnsmasq.${LAB_DOMAIN}
     image: dockurr/dnsmasq:latest
     container_name: dnsmasq
+    dns_search:
+      - .
     depends_on:
       step-ca:
         condition: service_healthy
@@ -169,6 +187,8 @@ services:
     hostname: ca.${LAB_DOMAIN}
     image: smallstep/step-ca:latest
     container_name: step-ca
+    dns_search:
+      - .
     environment:
       DOCKER_STEPCA_INIT_NAME: "Lab CA"
       DOCKER_STEPCA_INIT_DNS_NAMES: "ca.${LAB_DOMAIN},step-ca,localhost,127.0.0.1"

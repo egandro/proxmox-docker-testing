@@ -26,7 +26,7 @@ make network
 make shared
 ```
 
-Or just run `make up`, which does `start` + `network` + `shared`.
+Or just run `make up`, which does `start` + `network` + `shared` + `certs`.
 
 `make start` prepares `./storage/step-ca` ownership before starting, so it also
 works after `make clean`.
@@ -124,7 +124,21 @@ before `vmbr1` is configured.
 - Host URL: `https://127.0.0.1:9000`
 - CA/provisioner password: `STEPCA_PASSWORD` in `.env`
 
-ACME is not enabled yet; service certificates remain self-signed.
+ACME is not used; `make certs` installs a wildcard certificate instead.
+
+## Certificates
+
+`make certs` issues `*.lab.home.arpa` with the step-ca JWK provisioner — no
+ACME, no DNS-01 — and installs it:
+
+- PVE: `/etc/pve/local/pveproxy-ssl.pem` + `.key`, then restarts `pveproxy`
+- PBS: `/etc/proxmox-backup/proxy.pem` + `.key`, then restarts PBS
+
+The wildcard covers `pve1/pve2/pve3/pbs.lab.home.arpa`. Host browser access via
+loopback IPs will still warn unless the host trusts the CA.
+
+The certificate lifetime is `CERT_TTL` (default `8760h`, one year); re-run
+`make certs` to renew.
 
 ## PBS
 
@@ -132,7 +146,9 @@ Proxmox Backup Server runs alongside the cluster:
 
 - Container/FQDN: `pbs` / `pbs.lab.home.arpa`
 - URL: `https://127.0.0.5:10480`
-- Port comes from `PBS_HTTPS_PORT` in `.env`
+- HTTPS port: `PBS_HTTPS_PORT` in `.env`
+- SSH: `ssh -p 10422 root@127.0.0.1` (host) or `ssh root@pbs.lab.home.arpa` (inside Docker)
+- SSH port: `PBS_SSH_PORT` in `.env`
 - Not attached to `vmbr1`; it only uses the default Docker network
 - Data lives in `./storage/pbs`
 

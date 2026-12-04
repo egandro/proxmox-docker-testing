@@ -1,6 +1,6 @@
-.PHONY: start prepare stop clean ps logs network shared
+.PHONY: start prepare stop clean ps logs network shared certs
 
-up: start network shared
+up: start network shared certs
 
 start: prepare
 	docker compose up -d
@@ -16,6 +16,9 @@ network:
 
 shared:
 	./scripts/shared.sh
+
+certs:
+	./scripts/certs.sh
 
 stop:
 	docker compose down

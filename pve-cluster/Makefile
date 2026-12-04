@@ -1,6 +1,6 @@
-.PHONY: start prepare stop clean ps logs network cluster shared certs
+.PHONY: start prepare stop clean ps logs network cluster shared certs pbs
 
-up: start network cluster shared certs
+up: start network cluster shared certs pbs
 
 start: prepare
 	docker compose up -d
@@ -22,6 +22,9 @@ shared:
 
 certs:
 	./scripts/certs.sh
+
+pbs:
+	./scripts/pbs.sh
 
 stop:
 	docker compose down

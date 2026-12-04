@@ -29,7 +29,8 @@ make shared
 ```
 
 Or just run `make up`, which does `start` + `network` + `cluster` + `shared` +
-`certs`. Cluster creation is opt-in through `CLUSTER_MODE` (default `false`).
+`certs` + `pbs`. Cluster creation is opt-in through `CLUSTER_MODE` (default
+`false`); PBS assignment is opt-in through `PBS_STORAGE` (default `false`).
 
 `make start` prepares `./storage/step-ca` ownership before starting, so it also
 works after `make clean`.
@@ -229,7 +230,24 @@ Proxmox Backup Server runs alongside the cluster:
 - SSH: `ssh -p 10422 root@127.0.0.1` (host) or `ssh root@pbs.lab.home.arpa` (inside Docker)
 - SSH port: `PBS_SSH_PORT` in `.env`
 - Not attached to `vmbr1`; it only uses the default Docker network
-- Data lives in `./storage/pbs`
+- Data and config live in `./shared/pbs` and survive `make clean`
+- Datastore: `data`
+
+`PBS_STORAGE=true` in `.env` assigns the `data` datastore to PVE as storage
+`pbs` with `backup` content:
+
+```bash
+make pbs
+```
+
+The datastore is accessed through the PBS API; it is not mounted into the PVE
+nodes.
+
+- In a cluster, the script adds it once on `pve1`; the storage configuration is
+  shared.
+- Without a cluster, it adds it to every node in `PVE_NODES`.
+
+`make pbs` is idempotent and is also part of `make up`.
 
 ## Jump host
 

@@ -144,8 +144,8 @@ services:
     tmpfs:
       - /run
     volumes:
-      - ./storage/pbs/config:/etc/proxmox-backup
-      - ./storage/pbs/data:/var/lib/proxmox-backup
+      - ./shared/pbs/config:/etc/proxmox-backup
+      - ./shared/pbs/data:/var/lib/proxmox-backup
       - ./scripts:/usr/local/bin/scripts:ro
       - ./storage/step-ca/certs:/etc/lab-ca:ro
       - type: bind

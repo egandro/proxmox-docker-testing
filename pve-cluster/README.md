@@ -100,8 +100,8 @@ Use Compose commands (`stop`/`start`, `restart`) so the hook runs. A plain
 `docker restart pve2` bypasses `post_start`.
 
 `vmbr1` runs an IP-only DHCP server (`dnsmasq`) for `10.50.0.100–199`.
-It deliberately provides no gateway or DNS, so VMs keep the default route and
-DNS they get from `vmbr0`.
+It suppresses DHCP options 3 and 6, so it provides no gateway or DNS; VMs keep
+the default route and DNS they get from `vmbr0`.
 
 ## Cluster
 
@@ -137,6 +137,38 @@ The `dnsmasq` DHCP leases are persisted on the host at:
 The `dnsmasq` service mounts `./dnsmasq/leases` at `/var/lib/dnsmasq`, and the
 config sets `dhcp-leasefile=/var/lib/dnsmasq/dnsmasq.leases`. Leases therefore
 survive container restarts and recreation.
+
+## VM name resolution
+
+The intended resolution model is that VMs on `vmbr1` are named and resolved
+through the management network by the dnsmasq host at `VMBR1_DNSMASQ_IP`
+(default `10.50.0.10`), not through Docker's embedded DNS. Docker DNS only
+knows about Docker containers; it does not know about VM DHCP leases.
+
+For a VM to be resolvable:
+
+- its DHCP client must send a hostname (DHCP option 12),
+- dnsmasq receives `--domain=${LAB_DOMAIN}` from Compose, so the name is also
+  available as `vm-name.lab.home.arpa`,
+- the lease must be current; a `*` in the hostname field of
+  `dnsmasq.leases` means the client did not send a name,
+- clients that need VM names must use `VMBR1_DNSMASQ_IP` as their DNS server.
+
+The Compose service passes `--domain=${LAB_DOMAIN}` and
+`--server=${DNS_UPSTREAM:-127.0.0.11}` directly to dnsmasq. There is no config
+template. `DNS_UPSTREAM` defaults to Docker's embedded DNS, so dnsmasq can
+resolve PVE, PBS, CA, and external names.
+
+The jumphost uses `VMBR1_DNSMASQ_IP` as its DNS upstream and `LAB_DOMAIN` as its
+search domain with `ndots:1`, so a short name such as `vm-name` is tried as
+`vm-name.lab.home.arpa` first.
+
+A recreated VM with a new MAC still works if its DHCP client sends the hostname.
+Do not use MAC-specific reservations. If a VM cannot send a hostname, give it a
+static management IP in cloud-init instead.
+
+VMs should be reached over their `10.50.0.x` management address. Do not rely on
+Docker DNS or the default Docker network for VM name resolution.
 
 ## step-ca
 

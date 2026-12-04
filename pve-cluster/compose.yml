@@ -163,7 +163,11 @@ services:
     image: pve-cluster-jumphost:latest
     container_name: jumphost
     dns_search:
-      - .
+      - "${LAB_DOMAIN}"
+    dns_opt:
+      - ndots:1
+    dns:
+      - "${VMBR1_DNSMASQ_IP:-10.50.0.10}"
     environment:
       PUID: "1000"
       PGID: "1000"
@@ -196,6 +200,18 @@ services:
     container_name: dnsmasq
     dns_search:
       - .
+    entrypoint:
+      - /sbin/tini
+      - --
+      - /usr/sbin/dnsmasq
+    command:
+      - --conf-file=/etc/dnsmasq.conf
+      - --keep-in-foreground
+      - --log-facility=-
+      - --no-resolv
+      - --listen-address=${VMBR1_DNSMASQ_IP:-10.50.0.10}
+      - --domain=${LAB_DOMAIN}
+      - --server=${DNS_UPSTREAM:-127.0.0.11}
     depends_on:
       step-ca:
         condition: service_healthy
@@ -203,6 +219,7 @@ services:
       - NET_RAW
       - NET_ADMIN
     networks:
+      default: {}
       vmbr1:
         ipv4_address: ${VMBR1_DNSMASQ_IP:-10.50.0.10}
         aliases:

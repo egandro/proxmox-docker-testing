@@ -13,10 +13,10 @@ services:
         aliases:
           - pve1.${LAB_DOMAIN}
       vmbr1:
-        ipv4_address: ${PVE1_VMBR1_IP}
+        ipv4_address: ${PVE1_VMBR1_IP:-10.50.0.11}
     post_start:
       - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
-      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE1_VMBR1_IP}/${VMBR1_PREFIX}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE1_VMBR1_IP:-10.50.0.11}/${VMBR1_PREFIX:-24}
     environment:
       PASSWORD: "${PASSWORD:-root}"
       SSH_ENABLE: "${SSH_ENABLE:-N}"
@@ -53,10 +53,10 @@ services:
         aliases:
           - pve2.${LAB_DOMAIN}
       vmbr1:
-        ipv4_address: ${PVE2_VMBR1_IP}
+        ipv4_address: ${PVE2_VMBR1_IP:-10.50.0.12}
     post_start:
       - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
-      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE2_VMBR1_IP}/${VMBR1_PREFIX}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE2_VMBR1_IP:-10.50.0.12}/${VMBR1_PREFIX:-24}
     environment:
       PASSWORD: "${PASSWORD:-root}"
       SSH_ENABLE: "${SSH_ENABLE:-N}"
@@ -93,10 +93,10 @@ services:
         aliases:
           - pve3.${LAB_DOMAIN}
       vmbr1:
-        ipv4_address: ${PVE3_VMBR1_IP}
+        ipv4_address: ${PVE3_VMBR1_IP:-10.50.0.13}
     post_start:
       - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
-      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE3_VMBR1_IP}/${VMBR1_PREFIX}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE3_VMBR1_IP:-10.50.0.13}/${VMBR1_PREFIX:-24}
     environment:
       PASSWORD: "${PASSWORD:-root}"
       SSH_ENABLE: "${SSH_ENABLE:-N}"
@@ -171,7 +171,7 @@ services:
       - NET_ADMIN
     networks:
       vmbr1:
-        ipv4_address: 10.50.0.10
+        ipv4_address: ${VMBR1_DNSMASQ_IP:-10.50.0.10}
         aliases:
           - dnsmasq.${LAB_DOMAIN}
     post_start:

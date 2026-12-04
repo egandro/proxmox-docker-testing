@@ -123,6 +123,11 @@ host() {
   . ./.env
   set +a
 
+  : "${VMBR1_PREFIX:=24}"
+  : "${PVE1_VMBR1_IP:=10.50.0.11}"
+  : "${PVE2_VMBR1_IP:=10.50.0.12}"
+  : "${PVE3_VMBR1_IP:=10.50.0.13}"
+
   for spec in "pve1 ${PVE1_VMBR1_IP}" "pve2 ${PVE2_VMBR1_IP}" "pve3 ${PVE3_VMBR1_IP}"; do
     name="${spec%% *}"
     ip="${spec#* }"

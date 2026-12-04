@@ -1,0 +1,3 @@
+FROM lscr.io/linuxserver/openssh-server:latest
+
+RUN sed -i 's/^AllowTcpForwarding no/AllowTcpForwarding yes/' /etc/ssh/sshd_config

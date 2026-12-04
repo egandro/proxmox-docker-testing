@@ -2,7 +2,8 @@
 
 Three Proxmox VE nodes running in Docker.
 
-The stack also includes Proxmox Backup Server (`pbs`) and a local `step-ca`.
+The stack also includes Proxmox Backup Server (`pbs`), a `jumphost`, and a local
+`step-ca`.
 
 | Node | HTTPS | SSH | Data |
 |---|---|---|---|
@@ -197,6 +198,27 @@ Proxmox Backup Server runs alongside the cluster:
 - SSH port: `PBS_SSH_PORT` in `.env`
 - Not attached to `vmbr1`; it only uses the default Docker network
 - Data lives in `./storage/pbs`
+
+## Jump host
+
+The `jumphost` service runs `lscr.io/linuxserver/openssh-server` on both the
+default Docker network and `vmbr1`:
+
+- Container/FQDN: `jumphost` / `jump.lab.home.arpa`
+- `vmbr1`: `10.50.0.20` (outside the DHCP range)
+- SSH from the host: `ssh -p 10522 jump@127.0.0.1`
+- SSH port/user/IP: `JUMPHOST_SSH_PORT`, `JUMPHOST_USER`, `JUMPHOST_VMBR1_IP`
+- Authentication: `SSH_AUTHORIZED_KEY` mounted at `/authorized_keys` and read via `PUBLIC_KEY_FILE`
+- Config: `./storage/jumphost`
+- The `jumphost/Dockerfile` is a thin wrapper around the official image; it only enables `AllowTcpForwarding` for `ProxyJump`
+
+Use it as a jump target without storing a PVE key on the jump host:
+
+```bash
+ssh -J jump@127.0.0.1:10522 root@10.50.0.11
+```
+
+The jump host can resolve the PVE FQDNs and reach the `10.50.0.0/24` network.
 
 ## Integrate storage and use it
 

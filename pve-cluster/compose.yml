@@ -157,6 +157,39 @@ services:
     restart: always
     stop_grace_period: 2m
 
+  jumphost:
+    hostname: jump.${LAB_DOMAIN}
+    build: ./jumphost
+    image: pve-cluster-jumphost:latest
+    container_name: jumphost
+    dns_search:
+      - .
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: "UTC"
+      USER_NAME: "${JUMPHOST_USER:-jump}"
+      PUBLIC_KEY_FILE: /authorized_keys
+      PASSWORD_ACCESS: "false"
+      SUDO_ACCESS: "false"
+    ports:
+      - "${JUMPHOST_SSH_PORT:-10522}:2222"
+    networks:
+      default:
+        aliases:
+          - jump.${LAB_DOMAIN}
+      vmbr1:
+        ipv4_address: ${JUMPHOST_VMBR1_IP:-10.50.0.20}
+    volumes:
+      - ./storage/jumphost:/config
+      - type: bind
+        source: "${SSH_AUTHORIZED_KEY:-/dev/null}"
+        target: /authorized_keys
+        read_only: true
+        bind:
+          create_host_path: false
+    restart: always
+
   dnsmasq:
     hostname: dnsmasq.${LAB_DOMAIN}
     image: dockurr/dnsmasq:latest

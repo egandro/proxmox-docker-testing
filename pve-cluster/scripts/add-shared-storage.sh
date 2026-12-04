@@ -6,7 +6,7 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 store="shared"
 path="/shared"
-content="iso,vztmpl,backup,images,rootdir"
+content="iso,vztmpl,backup,images,rootdir,import"
 
 if pvesm status --storage "$store" >/dev/null 2>&1; then
   echo "Storage '$store' already exists; ensuring content types."

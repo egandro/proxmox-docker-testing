@@ -140,6 +140,27 @@ loopback IPs will still warn unless the host trusts the CA.
 The certificate lifetime is `CERT_TTL` (default `8760h`, one year); re-run
 `make certs` to renew.
 
+## Ansible API token
+
+```bash
+./scripts/create-token.sh pve1
+```
+
+Creates/refreshes `ansible@pve` with the `Administrator` role and an API token
+(`ansible`, `privsep 0`), then prints:
+
+```yaml
+api_host: pve1.lab.home.arpa
+api_user: ansible@pve
+api_token_id: ansible
+api_token_secret: ...
+validate_certs: false
+```
+
+Rerunning it removes and recreates the token, so the previous secret stops
+working. In a cluster, run it on one node; before clustering, each node has its
+own token. Set `validate_certs: true` only if the Ansible host trusts the lab CA.
+
 ## PBS
 
 Proxmox Backup Server runs alongside the cluster:

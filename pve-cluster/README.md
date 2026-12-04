@@ -2,6 +2,8 @@
 
 Three Proxmox VE nodes running in Docker.
 
+The stack also includes Proxmox Backup Server (`pbs`) and a local `step-ca`.
+
 | Node | HTTPS | SSH | Data |
 |---|---|---|---|
 | `pve1` | 10180 | 10122 | `./storage/pve1` |
@@ -24,8 +26,30 @@ make network
 make shared
 ```
 
+Or just run `make up`, which does `start` + `network` + `shared` + `certs`.
+
+`make start` prepares `./storage/step-ca` ownership before starting, so it also
+works after `make clean`.
+
 `make network` waits for PVE on each node and configures `vmbr1`.
 `make shared` waits for PVE and adds the shared storage.
+
+## Domain
+
+`LAB_DOMAIN` in `.env` is `lab.home.arpa`. Inside Docker, services use their
+FQDNs:
+
+| Service | FQDN |
+|---|---|
+| pve1 | `pve1.lab.home.arpa` |
+| pve2 | `pve2.lab.home.arpa` |
+| pve3 | `pve3.lab.home.arpa` |
+| pbs | `pbs.lab.home.arpa` |
+| dnsmasq | `dnsmasq.lab.home.arpa` |
+| step-ca | `ca.lab.home.arpa` |
+
+The host does not resolve `lab.home.arpa`; use the loopback IPs below for
+browser access.
 
 ## Multiple nodes on localhost
 
@@ -40,6 +64,8 @@ Use distinct loopback addresses instead:
 | pve1 | `https://127.0.0.2:10180` |
 | pve2 | `https://127.0.0.3:10280` |
 | pve3 | `https://127.0.0.4:10380` |
+| pbs | `https://127.0.0.5:10480` |
+| step-ca | `https://127.0.0.1:9000` |
 
 The port mappings already listen on `0.0.0.0`, so no compose change is needed.
 Cookies are scoped per IP.
@@ -60,9 +86,11 @@ The three nodes share an isolated L2 segment on `vmbr1`:
 | `pve2` | `10.50.0.12/24` |
 | `pve3` | `10.50.0.13/24` |
 
-The addresses come from `.env` (`PVE1_VMBR1_IP`, `PVE2_VMBR1_IP`, `PVE3_VMBR1_IP`).
+The addresses come from `.env` (`PVE1_VMBR1_IP`, `PVE2_VMBR1_IP`, `PVE3_VMBR1_IP`)
+with the prefix from `VMBR1_PREFIX`.
 `post_start` recreates `vmbr1` immediately on every Compose start/restart, so
 `docker compose stop pve2 && docker compose start pve2` restores the bridge.
+The CA root is imported before `vmbr1` is configured.
 `make network` additionally updates the PVE UI stanza after boot.
 
 Use Compose commands (`stop`/`start`, `restart`) so the hook runs. A plain
@@ -84,12 +112,43 @@ The `dnsmasq` service mounts `./dnsmasq/leases` at `/var/lib/dnsmasq`, and the
 config sets `dhcp-leasefile=/var/lib/dnsmasq/dnsmasq.leases`. Leases therefore
 survive container restarts and recreation.
 
+## step-ca
+
+`step-ca` auto-initializes on first start and persists in `./storage/step-ca`.
+The root certificate is `./storage/step-ca/certs/root_ca.crt`.
+
+It is imported into `pve1`, `pve2`, `pve3`, `pbs`, and `dnsmasq` on start,
+before `vmbr1` is configured.
+
+- Container URL: `https://ca.lab.home.arpa:9000`
+- Host URL: `https://127.0.0.1:9000`
+- CA/provisioner password: `STEPCA_PASSWORD` in `.env`
+
+ACME is not used; `make certs` installs a wildcard certificate instead.
+
+## Certificates
+
+`make certs` issues `*.lab.home.arpa` with the step-ca JWK provisioner — no
+ACME, no DNS-01 — and installs it:
+
+- PVE: `/etc/pve/local/pveproxy-ssl.pem` + `.key`, then restarts `pveproxy`
+- PBS: `/etc/proxmox-backup/proxy.pem` + `.key`, then restarts PBS
+
+The wildcard covers `pve1/pve2/pve3/pbs.lab.home.arpa`. Host browser access via
+loopback IPs will still warn unless the host trusts the CA.
+
+The certificate lifetime is `CERT_TTL` (default `8760h`, one year); re-run
+`make certs` to renew.
+
 ## PBS
 
 Proxmox Backup Server runs alongside the cluster:
 
+- Container/FQDN: `pbs` / `pbs.lab.home.arpa`
 - URL: `https://127.0.0.5:10480`
-- Port comes from `PBS_HTTPS_PORT` in `.env`
+- HTTPS port: `PBS_HTTPS_PORT` in `.env`
+- SSH: `ssh -p 10422 root@127.0.0.1` (host) or `ssh root@pbs.lab.home.arpa` (inside Docker)
+- SSH port: `PBS_SSH_PORT` in `.env`
 - Not attached to `vmbr1`; it only uses the default Docker network
 - Data lives in `./storage/pbs`
 

@@ -1,13 +1,22 @@
 services:
   pve1:
-    hostname: pve1
+    hostname: pve1.${LAB_DOMAIN}
     image: dockurr/proxmox:latest
     container_name: pve1
+    dns_search:
+      - .
+    depends_on:
+      step-ca:
+        condition: service_healthy
     networks:
-      - default
-      - vmbr1
+      default:
+        aliases:
+          - pve1.${LAB_DOMAIN}
+      vmbr1:
+        ipv4_address: ${PVE1_VMBR1_IP}
     post_start:
-      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE1_VMBR1_IP:-10.50.0.11/24}
+      - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
+      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE1_VMBR1_IP}/${VMBR1_PREFIX}
     environment:
       PASSWORD: "${PASSWORD:-root}"
       SSH_ENABLE: "${SSH_ENABLE:-N}"
@@ -19,6 +28,7 @@ services:
       - ./storage/pve1/config:/var/lib/pve-cluster
       - ./shared:/shared
       - ./scripts:/usr/local/bin/scripts:ro
+      - ./storage/step-ca/certs:/etc/lab-ca:ro
       - type: bind
         source: "${SSH_AUTHORIZED_KEY:-/dev/null}"
         target: /run/ssh-imports/authorized_keys.in
@@ -30,14 +40,23 @@ services:
     stop_grace_period: 2m
 
   pve2:
-    hostname: pve2
+    hostname: pve2.${LAB_DOMAIN}
     image: dockurr/proxmox:latest
     container_name: pve2
+    dns_search:
+      - .
+    depends_on:
+      step-ca:
+        condition: service_healthy
     networks:
-      - default
-      - vmbr1
+      default:
+        aliases:
+          - pve2.${LAB_DOMAIN}
+      vmbr1:
+        ipv4_address: ${PVE2_VMBR1_IP}
     post_start:
-      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE2_VMBR1_IP:-10.50.0.12/24}
+      - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
+      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE2_VMBR1_IP}/${VMBR1_PREFIX}
     environment:
       PASSWORD: "${PASSWORD:-root}"
       SSH_ENABLE: "${SSH_ENABLE:-N}"
@@ -49,6 +68,7 @@ services:
       - ./storage/pve2/config:/var/lib/pve-cluster
       - ./shared:/shared
       - ./scripts:/usr/local/bin/scripts:ro
+      - ./storage/step-ca/certs:/etc/lab-ca:ro
       - type: bind
         source: "${SSH_AUTHORIZED_KEY:-/dev/null}"
         target: /run/ssh-imports/authorized_keys.in
@@ -60,14 +80,23 @@ services:
     stop_grace_period: 2m
 
   pve3:
-    hostname: pve3
+    hostname: pve3.${LAB_DOMAIN}
     image: dockurr/proxmox:latest
     container_name: pve3
+    dns_search:
+      - .
+    depends_on:
+      step-ca:
+        condition: service_healthy
     networks:
-      - default
-      - vmbr1
+      default:
+        aliases:
+          - pve3.${LAB_DOMAIN}
+      vmbr1:
+        ipv4_address: ${PVE3_VMBR1_IP}
     post_start:
-      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE3_VMBR1_IP:-10.50.0.13/24}
+      - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
+      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE3_VMBR1_IP}/${VMBR1_PREFIX}
     environment:
       PASSWORD: "${PASSWORD:-root}"
       SSH_ENABLE: "${SSH_ENABLE:-N}"
@@ -79,6 +108,7 @@ services:
       - ./storage/pve3/config:/var/lib/pve-cluster
       - ./shared:/shared
       - ./scripts:/usr/local/bin/scripts:ro
+      - ./storage/step-ca/certs:/etc/lab-ca:ro
       - type: bind
         source: "${SSH_AUTHORIZED_KEY:-/dev/null}"
         target: /run/ssh-imports/authorized_keys.in
@@ -90,34 +120,89 @@ services:
     stop_grace_period: 2m
 
   pbs:
-    hostname: pbs
+    hostname: pbs.${LAB_DOMAIN}
     image: dockurr/proxmox-backup:latest
     container_name: pbs
+    dns_search:
+      - .
+    depends_on:
+      step-ca:
+        condition: service_healthy
+    networks:
+      default:
+        aliases:
+          - pbs.${LAB_DOMAIN}
+    post_start:
+      - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
     environment:
       TZ: "UTC"
       PASSWORD: "${PASSWORD:-root}"
+      SSH_ENABLE: "${SSH_ENABLE:-N}"
     ports:
       - "${PBS_HTTPS_PORT:-10480}:8007"
+      - "${PBS_SSH_PORT:-10422}:22"
     tmpfs:
       - /run
     volumes:
       - ./storage/pbs/config:/etc/proxmox-backup
       - ./storage/pbs/data:/var/lib/proxmox-backup
+      - ./scripts:/usr/local/bin/scripts:ro
+      - ./storage/step-ca/certs:/etc/lab-ca:ro
+      - type: bind
+        source: "${SSH_AUTHORIZED_KEY:-/dev/null}"
+        target: /run/ssh-imports/authorized_keys.in
+        read_only: true
+        bind:
+          create_host_path: false
     restart: always
     stop_grace_period: 2m
 
   dnsmasq:
+    hostname: dnsmasq.${LAB_DOMAIN}
     image: dockurr/dnsmasq:latest
     container_name: dnsmasq
+    dns_search:
+      - .
+    depends_on:
+      step-ca:
+        condition: service_healthy
     cap_add:
       - NET_RAW
       - NET_ADMIN
     networks:
       vmbr1:
         ipv4_address: 10.50.0.10
+        aliases:
+          - dnsmasq.${LAB_DOMAIN}
+    post_start:
+      - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
     volumes:
       - ./dnsmasq/dnsmasq.conf:/etc/dnsmasq.conf:ro
       - ./dnsmasq/leases:/var/lib/dnsmasq
+      - ./scripts:/usr/local/bin/scripts:ro
+      - ./storage/step-ca/certs:/etc/lab-ca:ro
+    restart: always
+
+  step-ca:
+    hostname: ca.${LAB_DOMAIN}
+    image: smallstep/step-ca:latest
+    container_name: step-ca
+    dns_search:
+      - .
+    environment:
+      DOCKER_STEPCA_INIT_NAME: "Lab CA"
+      DOCKER_STEPCA_INIT_DNS_NAMES: "ca.${LAB_DOMAIN},step-ca,localhost,127.0.0.1"
+      DOCKER_STEPCA_INIT_PASSWORD: "${STEPCA_PASSWORD:-changeme}"
+      DOCKER_STEPCA_INIT_PROVISIONER_NAME: "admin"
+      DOCKER_STEPCA_INIT_ADDRESS: ":9000"
+    networks:
+      default:
+        aliases:
+          - ca.${LAB_DOMAIN}
+    ports:
+      - "127.0.0.1:${STEPCA_PORT:-9000}:9000"
+    volumes:
+      - ./storage/step-ca:/home/step
     restart: always
 
 networks:

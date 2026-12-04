@@ -1,6 +1,6 @@
-.PHONY: start prepare stop clean ps logs network shared certs
+.PHONY: start prepare stop clean ps logs network cluster shared certs
 
-up: start network shared certs
+up: start network cluster shared certs
 
 start: prepare
 	docker compose up -d
@@ -13,6 +13,9 @@ prepare:
 
 network:
 	./scripts/vmbr1.sh host
+
+cluster:
+	./scripts/create-cluster.sh
 
 shared:
 	./scripts/shared.sh

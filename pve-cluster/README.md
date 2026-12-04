@@ -23,10 +23,12 @@ After the containers are up:
 
 ```bash
 make network
+make cluster
 make shared
 ```
 
-Or just run `make up`, which does `start` + `network` + `shared` + `certs`.
+Or just run `make up`, which does `start` + `network` + `cluster` + `shared` +
+`certs`. Cluster creation is opt-in through `CLUSTER_MODE` (default `false`).
 
 `make start` prepares `./storage/step-ca` ownership before starting, so it also
 works after `make clean`.
@@ -99,6 +101,29 @@ Use Compose commands (`stop`/`start`, `restart`) so the hook runs. A plain
 `vmbr1` runs an IP-only DHCP server (`dnsmasq`) for `10.50.0.100–199`.
 It deliberately provides no gateway or DNS, so VMs keep the default route and
 DNS they get from `vmbr0`.
+
+## Cluster
+
+Cluster creation is disabled by default. Enable it in `.env`:
+
+```bash
+CLUSTER_MODE=true
+CLUSTER_NAME=lab
+```
+
+The node list defaults to `PVE_NODES="pve1 pve2 pve3"`; set it only when your
+nodes differ.
+
+Then run `make cluster`, or let `make up` run it after `make network`. The script:
+
+- waits for the PVE API on each node,
+- exchanges the nodes' root SSH keys,
+- creates the `CLUSTER_NAME` cluster on `pve1` using its `vmbr1` address,
+- joins the remaining `PVE_NODES` over `vmbr1`,
+- prints `pvecm status` and `pvecm nodes`.
+
+It is safe to re-run: nodes that already have a corosync configuration are
+skipped.
 
 ## DHCP leases
 

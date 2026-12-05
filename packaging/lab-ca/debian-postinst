@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+
+if ! grep -qx 'lab/lab-ca.crt' /etc/ca-certificates.conf; then
+  echo 'lab/lab-ca.crt' >> /etc/ca-certificates.conf
+fi
+
+update-ca-certificates

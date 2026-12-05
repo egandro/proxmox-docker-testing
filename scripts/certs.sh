@@ -22,7 +22,7 @@ provisioner="${STEPCA_PROVISIONER:-admin}"
 ca_container="${STEP_CA_CONTAINER:-step-ca}"
 pve_nodes="${PVE_NODES:-pve1 pve2 pve3}"
 pbs_node="${PBS_NODE:-pbs}"
-ca_json="storage/step-ca/config/ca.json"
+ca_json="step-ca/config/ca.json"
 
 if [ ! -f "$ca_json" ]; then
   echo "Missing $ca_json; start the CA first." >&2
@@ -59,7 +59,7 @@ docker exec "$ca_container" step ca certificate "$wildcard" \
   --san "$wildcard" --san "$LAB_DOMAIN" \
   --not-after "$ttl"
 
-cat storage/step-ca/certs/wildcard.crt storage/step-ca/certs/intermediate_ca.crt > storage/step-ca/certs/wildcard-fullchain.crt
+cat step-ca/certs/wildcard.crt step-ca/certs/intermediate_ca.crt > step-ca/certs/wildcard-fullchain.crt
 
 for n in $pve_nodes $pbs_node; do
   echo "==> $n"

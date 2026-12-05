@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+
+sed -i '\#^lab/lab-ca.crt$#d' /etc/ca-certificates.conf || true
+
+if command -v update-ca-certificates >/dev/null 2>&1; then
+  update-ca-certificates --fresh || true
+fi

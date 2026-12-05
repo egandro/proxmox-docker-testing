@@ -1,5 +1,6 @@
 .env*
 /storage/
 /shared/
+/step-ca/
 /dnsmasq/leases/
 authorized_keys

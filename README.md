@@ -72,6 +72,8 @@ cp env.example .env
 | `make cluster` | Create/join the PVE cluster |
 | `make shared` | Add the shared directory storage |
 | `make certs` | Issue and install the wildcard certificate |
+| `make renew` | Renew the wildcard certificate |
+| `make ca-packages` | Rebuild the CA `.deb` and `.apk` packages |
 | `make pbs` | Assign PBS storage |
 | `sudo make clean` | Remove `./storage`, `./shared/images`, and `./shared/import` |
 | `sudo make mrproper` | Remove `./storage` and `./shared` entirely |

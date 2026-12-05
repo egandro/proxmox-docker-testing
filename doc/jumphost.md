@@ -10,8 +10,8 @@ Docker network and on `vmbr1`.
 - SSH port: `JUMPHOST_SSH_PORT` (default `10522`)
 - vmbr1 address: `JUMPHOST_VMBR1_IP` (default `10.50.0.20`)
 - Config: `./storage/jumphost`
-- Authentication: `SSH_AUTHORIZED_KEY` mounted at `/authorized_keys` and read
-  through `PUBLIC_KEY_FILE`
+- Authentication: `SSH_AUTHORIZED_KEY` mounted at
+  `/run/ssh-imports/authorized_keys.in` and read through `PUBLIC_KEY_FILE`
 
 `jumphost/Dockerfile` is a thin wrapper around the official image. It only
 enables `AllowTcpForwarding` so `ProxyJump` works.

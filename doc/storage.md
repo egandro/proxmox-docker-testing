@@ -32,7 +32,12 @@ The PVE node data and local PVE state live under:
 This includes each node's local `local` storage and PVE cluster state.
 
 The jumphost config lives under `./storage/jumphost`.
-The step-ca state lives under `./storage/step-ca`.
+The step-ca state lives under `./step-ca`, including the CA packages:
+
+```text
+./step-ca/certs/lab-ca-certificates.deb
+./step-ca/certs/lab-ca-certificates.apk
+```
 
 ## PBS data
 
@@ -53,11 +58,11 @@ The datastore is named `data`. See [pbs.md](pbs.md).
 - removes `./storage`,
 - removes `./shared/images`,
 - removes `./shared/import`,
-- keeps shared templates, ISOs, and `./shared/pbs`.
+- keeps `./step-ca`, shared templates, ISOs, and `./shared/pbs`.
 
-`sudo make clean` therefore keeps the PBS datastore and the shared ISO/template
-content. Use `sudo` because `./storage` and some shared directories are
-root-owned.
+`sudo make clean` therefore keeps the root CA, wildcard, CA packages, PBS
+datastore, and shared ISO/template content. Use `sudo` because `./storage` and
+some shared directories are root-owned.
 
 For a full reset:
 
@@ -65,4 +70,5 @@ For a full reset:
 sudo make mrproper
 ```
 
-This removes `./storage` and `./shared` entirely, including PBS data.
+This removes `./storage`, `./shared`, and `./step-ca` entirely, including PBS
+data and the root CA.

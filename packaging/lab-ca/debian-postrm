@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+  remove|purge)
+    sed -i '\#^lab/lab-ca.crt$#d' /etc/ca-certificates.conf || true
+    rm -f /usr/share/ca-certificates/lab/lab-ca.crt
+    rm -rf /opt/lab-ca
+    if command -v update-ca-certificates >/dev/null 2>&1; then
+      update-ca-certificates --fresh || true
+    fi
+    ;;
+esac

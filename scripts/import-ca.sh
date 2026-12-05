@@ -14,10 +14,33 @@ while [ ! -s "$cert" ]; do
   sleep 2
 done
 
-if command -v update-ca-certificates >/dev/null 2>&1; then
+deb="/etc/lab-ca/lab-ca-certificates.deb"
+apk="/etc/lab-ca/lab-ca-certificates.apk"
+
+install_ca_package() {
+  if [ -f "$deb" ] && command -v apt-get >/dev/null 2>&1; then
+    if dpkg -s lab-ca-certificates >/dev/null 2>&1; then
+      return 0
+    fi
+    DEBIAN_FRONTEND=noninteractive apt-get update >/dev/null
+    DEBIAN_FRONTEND=noninteractive apt-get install -y "$deb" >/dev/null && return 0
+  elif [ -f "$apk" ] && command -v apk >/dev/null 2>&1; then
+    if apk info -e lab-ca-certificates >/dev/null 2>&1; then
+      return 0
+    fi
+    apk update >/dev/null
+    apk add --allow-untrusted "$apk" >/dev/null && return 0
+  fi
+  return 1
+}
+
+if install_ca_package; then
+  echo "Installed lab CA package."
+elif command -v update-ca-certificates >/dev/null 2>&1; then
   mkdir -p /usr/local/share/ca-certificates
   cp "$cert" /usr/local/share/ca-certificates/lab-ca.crt
   update-ca-certificates >/dev/null
+  echo "Imported CA root from $cert."
 else
   bundle="/etc/ssl/certs/ca-certificates.crt"
   mkdir -p /etc/ssl/certs
@@ -31,9 +54,8 @@ else
   else
     cp "$cert" /etc/ssl/cert.pem
   fi
+  echo "Imported CA root from $cert."
 fi
-
-echo "Imported CA root from $cert."
 
 chain="${CA_WILDCARD_CHAIN:-/etc/lab-ca/wildcard-fullchain.crt}"
 key="${CA_WILDCARD_KEY:-/etc/lab-ca/wildcard.key}"

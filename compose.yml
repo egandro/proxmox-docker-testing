@@ -1,5 +1,19 @@
 name: pve-cluster
 
+x-lab-ca: &lab-ca
+  type: bind
+  source: ./step-ca/certs
+  target: /etc/lab-ca
+  read_only: true
+
+x-ssh-authorized-key: &ssh-authorized-key
+  type: bind
+  source: "${SSH_AUTHORIZED_KEY:-${HOME}/.ssh/authorized_keys}"
+  target: /run/ssh-imports/authorized_keys.in
+  read_only: true
+  bind:
+    create_host_path: false
+
 services:
   pve1:
     hostname: pve1.${LAB_DOMAIN:-lab.home.arpa}
@@ -30,13 +44,8 @@ services:
       - ./storage/pve1/config:/var/lib/pve-cluster
       - ./shared:/shared
       - ./scripts:/usr/local/bin/scripts:ro
-      - ./storage/step-ca/certs:/etc/lab-ca:ro
-      - type: bind
-        source: "${SSH_AUTHORIZED_KEY:-${HOME}/.ssh/authorized_keys}"
-        target: /run/ssh-imports/authorized_keys.in
-        read_only: true
-        bind:
-          create_host_path: false
+      - *lab-ca
+      - *ssh-authorized-key
     restart: always
     privileged: true
     stop_grace_period: 2m
@@ -70,13 +79,8 @@ services:
       - ./storage/pve2/config:/var/lib/pve-cluster
       - ./shared:/shared
       - ./scripts:/usr/local/bin/scripts:ro
-      - ./storage/step-ca/certs:/etc/lab-ca:ro
-      - type: bind
-        source: "${SSH_AUTHORIZED_KEY:-${HOME}/.ssh/authorized_keys}"
-        target: /run/ssh-imports/authorized_keys.in
-        read_only: true
-        bind:
-          create_host_path: false
+      - *lab-ca
+      - *ssh-authorized-key
     restart: always
     privileged: true
     stop_grace_period: 2m
@@ -110,13 +114,8 @@ services:
       - ./storage/pve3/config:/var/lib/pve-cluster
       - ./shared:/shared
       - ./scripts:/usr/local/bin/scripts:ro
-      - ./storage/step-ca/certs:/etc/lab-ca:ro
-      - type: bind
-        source: "${SSH_AUTHORIZED_KEY:-${HOME}/.ssh/authorized_keys}"
-        target: /run/ssh-imports/authorized_keys.in
-        read_only: true
-        bind:
-          create_host_path: false
+      - *lab-ca
+      - *ssh-authorized-key
     restart: always
     privileged: true
     stop_grace_period: 2m
@@ -149,13 +148,8 @@ services:
       - ./shared/pbs/config:/etc/proxmox-backup
       - ./shared/pbs/data:/var/lib/proxmox-backup
       - ./scripts:/usr/local/bin/scripts:ro
-      - ./storage/step-ca/certs:/etc/lab-ca:ro
-      - type: bind
-        source: "${SSH_AUTHORIZED_KEY:-${HOME}/.ssh/authorized_keys}"
-        target: /run/ssh-imports/authorized_keys.in
-        read_only: true
-        bind:
-          create_host_path: false
+      - *lab-ca
+      - *ssh-authorized-key
     restart: always
     stop_grace_period: 2m
 
@@ -175,7 +169,7 @@ services:
       PGID: "1000"
       TZ: "UTC"
       USER_NAME: "${JUMPHOST_USER:-jump}"
-      PUBLIC_KEY_FILE: /authorized_keys
+      PUBLIC_KEY_FILE: /run/ssh-imports/authorized_keys.in
       PASSWORD_ACCESS: "false"
       SUDO_ACCESS: "false"
     ports:
@@ -188,12 +182,7 @@ services:
         ipv4_address: ${JUMPHOST_VMBR1_IP:-10.50.0.20}
     volumes:
       - ./storage/jumphost:/config
-      - type: bind
-        source: "${SSH_AUTHORIZED_KEY:-${HOME}/.ssh/authorized_keys}"
-        target: /authorized_keys
-        read_only: true
-        bind:
-          create_host_path: false
+      - *ssh-authorized-key
     restart: always
 
   dnsmasq:
@@ -232,7 +221,7 @@ services:
       - ./dnsmasq/dnsmasq.conf:/etc/dnsmasq.conf:ro
       - ./dnsmasq/leases:/var/lib/dnsmasq
       - ./scripts:/usr/local/bin/scripts:ro
-      - ./storage/step-ca/certs:/etc/lab-ca:ro
+      - *lab-ca
     restart: always
 
   step-ca:
@@ -254,7 +243,7 @@ services:
     ports:
       - "127.0.0.1:${STEPCA_PORT:-9000}:9000"
     volumes:
-      - ./storage/step-ca:/home/step
+      - ./step-ca:/home/step
     restart: always
 
 networks:

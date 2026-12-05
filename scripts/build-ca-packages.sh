@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root"
+
+cert="step-ca/certs/root_ca.crt"
+out="step-ca/certs"
+version="1.0.0"
+apk_version="1.0.0-r0"
+
+for i in $(seq 1 60); do
+  [ -s "$cert" ] && break
+  if [ "$i" -eq 60 ]; then
+    echo "CA certificate not found at $cert." >&2
+    exit 1
+  fi
+  sleep 2
+done
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+deb="$tmp/deb"
+mkdir -p "$deb/DEBIAN" "$deb/usr/share/ca-certificates/lab" "$deb/opt/lab-ca"
+cp "$cert" "$deb/usr/share/ca-certificates/lab/lab-ca.crt"
+cp "$cert" "$deb/opt/lab-ca/root_ca.crt"
+cp packaging/lab-ca/install-browser-ca "$deb/opt/lab-ca/install-browser-ca"
+cp packaging/lab-ca/uninstall-browser-ca "$deb/opt/lab-ca/uninstall-browser-ca"
+cp packaging/lab-ca/debian-postinst "$deb/DEBIAN/postinst"
+cp packaging/lab-ca/debian-prerm "$deb/DEBIAN/prerm"
+cp packaging/lab-ca/debian-postrm "$deb/DEBIAN/postrm"
+
+cat > "$deb/DEBIAN/control" <<EOF
+Package: lab-ca-certificates
+Version: $version
+Section: misc
+Priority: optional
+Architecture: all
+Depends: ca-certificates, libnss3-tools
+Maintainer: Harald Fielker <harald.fielker@gmail.com>
+Description: Lab root CA certificate and browser trust helpers
+EOF
+
+chmod 0755 "$deb/DEBIAN/postinst" "$deb/DEBIAN/prerm" "$deb/DEBIAN/postrm"
+chmod 0755 "$deb/opt/lab-ca/install-browser-ca" "$deb/opt/lab-ca/uninstall-browser-ca"
+chmod 0644 "$deb/usr/share/ca-certificates/lab/lab-ca.crt" "$deb/opt/lab-ca/root_ca.crt"
+
+rm -f "$out/lab-ca-certificates.deb"
+docker run --rm \
+  --user "$(id -u):$(id -g)" \
+  -v "$deb:/work:ro" \
+  -v "$root/$out:/out" \
+  debian:trixie-slim \
+  dpkg-deb --build --root-owner-group /work "/out/lab-ca-certificates.deb"
+
+apkdir="$tmp/apk"
+mkdir -p "$apkdir/usr/local/share/ca-certificates" "$apkdir/opt/lab-ca"
+cp "$cert" "$apkdir/usr/local/share/ca-certificates/lab-ca.crt"
+cp "$cert" "$apkdir/opt/lab-ca/root_ca.crt"
+cp packaging/lab-ca/install-browser-ca "$apkdir/opt/lab-ca/install-browser-ca"
+cp packaging/lab-ca/uninstall-browser-ca "$apkdir/opt/lab-ca/uninstall-browser-ca"
+chmod 0755 "$apkdir/opt/lab-ca/install-browser-ca" "$apkdir/opt/lab-ca/uninstall-browser-ca"
+chmod 0644 "$apkdir/usr/local/share/ca-certificates/lab-ca.crt" "$apkdir/opt/lab-ca/root_ca.crt"
+
+rm -f "$out/lab-ca-certificates.apk"
+docker run --rm \
+  -e "HOST_UID=$(id -u)" \
+  -e "HOST_GID=$(id -g)" \
+  -e "APK_VERSION=$apk_version" \
+  -v "$apkdir:/pkg" \
+  -v "$root/packaging/lab-ca:/assets:ro" \
+  -v "$root/$out:/out" \
+  alpine:latest \
+  sh -c '
+    chown -R 0:0 /pkg
+    apk mkpkg \
+      --info name:lab-ca-certificates \
+      --info version:"$APK_VERSION" \
+      --info description:"Lab root CA certificate and browser trust helpers" \
+      --info url:https://github.com/egandro/proxmox-docker-testing \
+      --info license:MIT \
+      --info arch:x86_64 \
+      --info depends:"ca-certificates nss-tools" \
+      --files /pkg \
+      --script post-install:/assets/apk-post-install \
+      --script post-deinstall:/assets/apk-post-deinstall \
+      --output "/out/lab-ca-certificates.apk"
+    chown "$HOST_UID:$HOST_GID" "/out/lab-ca-certificates.apk"
+    chown -R "$HOST_UID:$HOST_GID" /pkg
+  '
+
+echo "$out/lab-ca-certificates.deb"
+echo "$out/lab-ca-certificates.apk"

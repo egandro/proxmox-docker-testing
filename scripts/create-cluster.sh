@@ -121,7 +121,7 @@ for i in $(seq 1 30); do
   nodes="$(docker exec pve1 pvecm nodes 2>/dev/null || true)"
   missing=0
   for node in $pve_nodes; do
-    if ! printf '%s\n' "$nodes" | grep -Eq "[[:space:]]$node([[:space:]]|$)"; then
+    if ! grep -Eq "[[:space:]]$node([[:space:]]|$)" <<< "$nodes"; then
       missing=1
       break
     fi

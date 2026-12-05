@@ -1,4 +1,4 @@
-.PHONY: enforce-password pbs-guard start deploy-ca prepare stop clean mrproper ps logs network cluster shared certs pbs images ca-packages renew
+.PHONY: enforce-password pbs-guard start deploy-ca prepare stop clean mrproper ps logs check network cluster shared certs pbs images ca-packages renew
 
 up: deploy-ca network cluster shared certs pbs
 
@@ -15,6 +15,9 @@ ca-packages: prepare
 
 stop:
 	docker compose down
+
+check:
+	./scripts/check.sh
 
 # Ensure .env exists and its password values are not empty or placeholders.
 # Missing or placeholder values are replaced with generated 128-bit passwords.

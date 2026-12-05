@@ -27,13 +27,13 @@ for i in $(seq 1 60); do
   sleep 2
 done
 
-if ! docker exec "$node" pveum user list | grep -qF "$user"; then
+if ! grep -qF "$user" < <(docker exec "$node" pveum user list); then
   docker exec "$node" pveum user add "$user" --comment "Ansible"
 fi
 
 docker exec "$node" pveum acl modify / --users "$user" --roles "$role" >/dev/null
 
-if docker exec "$node" pveum user token list "$user" | grep -qF "$token"; then
+if grep -qF "$token" < <(docker exec "$node" pveum user token list "$user"); then
   docker exec "$node" pveum user token remove "$user" "$token"
 fi
 

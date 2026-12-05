@@ -91,6 +91,7 @@ cp env.example .env
 | `make up` | Start the stack and run the default setup steps |
 | `make start` / `make stop` | Start or stop the Compose stack |
 | `make ps` / `make logs` | Inspect containers |
+| `make check` | Run shellcheck, hadolint, YAML, and Compose checks in Docker |
 | `make network` | Configure `vmbr1` on the PVE nodes |
 | `make cluster` | Create/join the PVE cluster |
 | `make shared` | Add the shared directory storage |

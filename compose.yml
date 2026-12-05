@@ -1,3 +1,5 @@
+name: pve-cluster
+
 services:
   pve1:
     hostname: pve1.${LAB_DOMAIN}

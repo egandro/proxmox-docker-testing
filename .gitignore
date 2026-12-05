@@ -1,4 +1,4 @@
-.env
+.env*
 /storage/
 /shared/
 /dnsmasq/leases/

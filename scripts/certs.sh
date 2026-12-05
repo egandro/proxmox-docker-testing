@@ -31,8 +31,8 @@ fi
 
 max="$(jq -r '.authority.provisioners[0].claims.maxTLSCertDuration // ""' "$ca_json")"
 if [ "$max" != "$max_ttl" ]; then
-  jq --arg max "$max_ttl" --arg def "$ttl" \
-    '.authority.provisioners[0].claims.maxTLSCertDuration = $max | .authority.provisioners[0].claims.defaultTLSCertDuration = $def' \
+  jq --arg max_ttl "$max_ttl" --arg default_ttl "$ttl" \
+    '.authority.provisioners[0].claims.maxTLSCertDuration = $max_ttl | .authority.provisioners[0].claims.defaultTLSCertDuration = $default_ttl' \
     "$ca_json" > "$ca_json.tmp"
   mv "$ca_json.tmp" "$ca_json"
   docker compose restart "$ca_container"

@@ -1,10 +1,12 @@
 # CA and certificates
 
 `step-ca` auto-initializes on first start and persists in `./step-ca`.
-`make start` prepares `./step-ca/certs` ownership, starts `step-ca`,
-builds the CA packages, then starts the rest of the stack.
+`make start` prepares `./step-ca/certs`, `./step-ca/public`, and
+`./step-ca/web`, starts `step-ca`, builds the CA packages, then starts the
+rest of the stack.
 
-- Root certificate: `./step-ca/certs/root_ca.crt`
+- Root certificate: `./step-ca/public/root_ca.crt`
+- step-ca's own copy: `./step-ca/certs/root_ca.crt`
 - Container URL: `https://ca.lab.home.arpa:9000`
 - Host URL: `https://127.0.0.1:9000`
 - CA/provisioner password: `STEPCA_PASSWORD`
@@ -14,7 +16,7 @@ ACME is not used.
 
 ## CA packages
 
-`make start` builds three root-CA packages in `./step-ca/certs`:
+`make start` builds three root-CA packages in `./step-ca/public`:
 
 ```text
 lab-ca-certificates.deb
@@ -22,8 +24,9 @@ lab-ca-certificates.apk
 lab-ca-certificates.pkg.tar.zst
 ```
 
-That whole directory is mounted once at `/etc/lab-ca`; there are no separate
-package mounts.
+`./step-ca/public` holds the material that should be shared: the root CA and
+the packages. `./step-ca/certs` holds step-ca's own root copy and the wildcard
+certificate/key.
 
 The packages install the root CA and the browser helper scripts:
 
@@ -34,20 +37,27 @@ The packages install the root CA and the browser helper scripts:
 ```
 
 - Debian PVE/PBS: installed with `apt-get`
-- Alpine dnsmasq: installed with `apk`
+- Alpine hosts/VMs: installed with `apk`
 - Arch host: installed with `pacman`
-- The jumphost does not install the CA package
+- The jumphost and dnsmasq do not install the CA
 - Package dependencies: `ca-certificates` plus `libnss3-tools` / `nss-tools` / `nss`
 
-`./scripts/import-ca.sh` installs the package during `post_start`; it falls back
-to the old file-copy method if the package is unavailable.
+`./scripts/docker-deploy-ca.sh` runs on the host:
+
+- `ca` copies `public/root_ca.crt` and `public/lab-ca-certificates.deb` into
+  PVE/PBS and runs `import-ca.sh ca`.
+- `web` copies `web/lab-proxmox-web-certificates.deb` and runs
+  `import-ca.sh web`.
+
+`import-ca.sh ca` installs the trust package or falls back to the file-copy
+method. `import-ca.sh web` installs the Proxmox web certificate package.
 
 Manual install:
 
 ```bash
-apt install ./step-ca/certs/lab-ca-certificates.deb
-apk add --allow-untrusted ./step-ca/certs/lab-ca-certificates.apk
-sudo pacman -U ./step-ca/certs/lab-ca-certificates.pkg.tar.zst
+apt install ./step-ca/public/lab-ca-certificates.deb
+apk add --allow-untrusted ./step-ca/public/lab-ca-certificates.apk
+sudo pacman -U ./step-ca/public/lab-ca-certificates.pkg.tar.zst
 ```
 
 Uninstall:
@@ -67,6 +77,22 @@ Rebuild the packages manually:
 ```bash
 make ca-packages
 ```
+
+## Proxmox web certificate
+
+`make certs` builds `lab-proxmox-web-certificates.deb` in `./step-ca/web` from
+the issued wildcard. It is Debian-only, because it is installed on PVE/PBS.
+
+```text
+./step-ca/web/lab-proxmox-web-certificates.deb
+```
+
+The package installs `/opt/lab-ca/wildcard-fullchain.crt` and
+`/opt/lab-ca/wildcard.key`; its `postinst` installs them as the PVE/PBS web
+certificate. The directory and package are `0700`/`0600` because they contain
+the private key. Do not serve `./step-ca/web`.
+
+`make certs` rebuilds and deploys the package.
 
 ## Local browser trust
 

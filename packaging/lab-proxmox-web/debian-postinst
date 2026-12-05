@@ -1,0 +1,30 @@
+#!/bin/sh
+set -e
+
+cert=/opt/lab-ca/wildcard-fullchain.crt
+key=/opt/lab-ca/wildcard.key
+[ -s "$cert" ] && [ -s "$key" ] || exit 0
+
+case "$1" in
+  configure)
+    if [ -d /etc/pve/local ]; then
+      if command -v pvesh >/dev/null 2>&1 && pvesh get /version >/dev/null 2>&1; then
+        pvesh create "/nodes/$(hostname -s)/certificates/custom" \
+          --certificates "$(cat "$cert")" \
+          --key "$(cat "$key")" \
+          --force 1 --restart 1 >/dev/null || true
+      elif [ -w /etc/pve/local ]; then
+        cat "$cert" > /etc/pve/local/pveproxy-ssl.pem
+        cat "$key" > /etc/pve/local/pveproxy-ssl.key
+        chmod 0640 /etc/pve/local/pveproxy-ssl.pem /etc/pve/local/pveproxy-ssl.key
+        systemctl restart pveproxy || true
+      fi
+    elif [ -d /etc/proxmox-backup ]; then
+      grp=backup
+      getent group backup >/dev/null 2>&1 || grp=root
+      install -m 0640 -o root -g "$grp" "$cert" /etc/proxmox-backup/proxy.pem
+      install -m 0640 -o root -g "$grp" "$key" /etc/proxmox-backup/proxy.key
+      systemctl restart proxmox-backup-proxy || systemctl restart proxmox-backup || true
+    fi
+    ;;
+esac

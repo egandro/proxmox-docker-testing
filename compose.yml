@@ -1,11 +1,5 @@
 name: pve-cluster
 
-x-lab-ca: &lab-ca
-  type: bind
-  source: ./step-ca/certs
-  target: /etc/lab-ca
-  read_only: true
-
 x-ssh-authorized-key: &ssh-authorized-key
   type: bind
   source: "${SSH_AUTHORIZED_KEY:-${HOME}/.ssh/authorized_keys}"
@@ -31,7 +25,6 @@ services:
       vmbr1:
         ipv4_address: ${PVE1_VMBR1_IP:-10.50.0.11}
     post_start:
-      - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
       - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE1_VMBR1_IP:-10.50.0.11}/${VMBR1_PREFIX:-24}
     environment:
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
@@ -44,7 +37,6 @@ services:
       - ./storage/pve1/config:/var/lib/pve-cluster
       - ./shared:/shared
       - ./scripts:/usr/local/bin/scripts:ro
-      - *lab-ca
       - *ssh-authorized-key
     restart: always
     privileged: true
@@ -66,7 +58,6 @@ services:
       vmbr1:
         ipv4_address: ${PVE2_VMBR1_IP:-10.50.0.12}
     post_start:
-      - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
       - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE2_VMBR1_IP:-10.50.0.12}/${VMBR1_PREFIX:-24}
     environment:
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
@@ -79,7 +70,6 @@ services:
       - ./storage/pve2/config:/var/lib/pve-cluster
       - ./shared:/shared
       - ./scripts:/usr/local/bin/scripts:ro
-      - *lab-ca
       - *ssh-authorized-key
     restart: always
     privileged: true
@@ -101,7 +91,6 @@ services:
       vmbr1:
         ipv4_address: ${PVE3_VMBR1_IP:-10.50.0.13}
     post_start:
-      - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
       - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE3_VMBR1_IP:-10.50.0.13}/${VMBR1_PREFIX:-24}
     environment:
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
@@ -114,7 +103,6 @@ services:
       - ./storage/pve3/config:/var/lib/pve-cluster
       - ./shared:/shared
       - ./scripts:/usr/local/bin/scripts:ro
-      - *lab-ca
       - *ssh-authorized-key
     restart: always
     privileged: true
@@ -133,8 +121,6 @@ services:
       default:
         aliases:
           - pbs.${LAB_DOMAIN:-lab.home.arpa}
-    post_start:
-      - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
     environment:
       TZ: "UTC"
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
@@ -148,7 +134,6 @@ services:
       - ./shared/pbs/config:/etc/proxmox-backup
       - ./shared/pbs/data:/var/lib/proxmox-backup
       - ./scripts:/usr/local/bin/scripts:ro
-      - *lab-ca
       - *ssh-authorized-key
     restart: always
     stop_grace_period: 2m
@@ -203,9 +188,6 @@ services:
       - --listen-address=${VMBR1_DNSMASQ_IP:-10.50.0.10}
       - --domain=${LAB_DOMAIN:-lab.home.arpa}
       - --server=${DNS_UPSTREAM:-127.0.0.11}
-    depends_on:
-      step-ca:
-        condition: service_healthy
     cap_add:
       - NET_RAW
       - NET_ADMIN
@@ -215,13 +197,9 @@ services:
         ipv4_address: ${VMBR1_DNSMASQ_IP:-10.50.0.10}
         aliases:
           - dnsmasq.${LAB_DOMAIN:-lab.home.arpa}
-    post_start:
-      - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
     volumes:
       - ./dnsmasq/dnsmasq.conf:/etc/dnsmasq.conf:ro
       - ./dnsmasq/leases:/var/lib/dnsmasq
-      - ./scripts:/usr/local/bin/scripts:ro
-      - *lab-ca
     restart: always
 
   step-ca:

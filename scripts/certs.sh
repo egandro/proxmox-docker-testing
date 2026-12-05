@@ -61,10 +61,8 @@ docker exec "$ca_container" step ca certificate "$wildcard" \
 
 cat step-ca/certs/wildcard.crt step-ca/certs/intermediate_ca.crt > step-ca/certs/wildcard-fullchain.crt
 
-for n in $pve_nodes $pbs_node; do
-  echo "==> $n"
-  docker exec "$n" /bin/bash /usr/local/bin/scripts/import-ca.sh
-done
+./scripts/build-proxmox-web-cert.sh
+./scripts/docker-deploy-ca.sh web
 
 for n in $pve_nodes; do
   docker exec "$n" systemctl restart pveproxy

@@ -22,12 +22,10 @@ for key in ROOT_PASSWORD STEPCA_PASSWORD; do
   fi
 
   value="$(awk -F= -v k="$key" '$1 == k { print $2 }' .env)"
-  case "$value" in
-    ""|root|changeme|xxx|'***'|'...')
-      sed -i "s|^${key}=.*|${key}=$(openssl rand -hex 16)|" .env
-      echo "Generated $key."
-      ;;
-  esac
+  if [ -z "$value" ]; then
+    sed -i "s|^${key}=.*|${key}=$(openssl rand -hex 16)|" .env
+    echo "Generated $key."
+  fi
 done
 
 chmod 600 .env

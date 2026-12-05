@@ -19,7 +19,7 @@ make images
 make up
 ```
 
-`make up` enforces `.env` and generates strong passwords when missing.
+`make up` enforces `.env` and generates strong passwords when empty.
 
 `make up` runs `start`, `network`, `cluster`, `shared`, `certs`, and `pbs`.
 

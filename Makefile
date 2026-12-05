@@ -19,9 +19,9 @@ stop:
 check:
 	./scripts/check.sh
 
-# Ensure .env exists and its password values are not empty or placeholders.
-# Missing or placeholder values are replaced with generated 128-bit passwords.
-# Existing non-placeholder values are left untouched.
+# Ensure .env exists and empty password values are filled.
+# Empty values are replaced with generated 128-bit passwords.
+# Existing non-empty values are left untouched.
 enforce-password:
 	@./scripts/enforce-password.sh
 

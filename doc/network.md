@@ -41,20 +41,27 @@ Alternatives:
 - Use a separate browser profile per node.
 - Add optional `/etc/hosts` entries and use the FQDNs.
 
-Browser certificate warnings remain until the host trusts the lab CA.
+Browser certificate warnings remain until the host trusts the lab CA. Install
+the local CA package and run `/opt/lab-ca/install-browser-ca`; see
+[ca.md](ca.md).
 
 Optional `/etc/hosts`:
 
 ```text
-127.0.0.2 pve1.lab.home.arpa
-127.0.0.3 pve2.lab.home.arpa
-127.0.0.4 pve3.lab.home.arpa
-127.0.0.5 pbs.lab.home.arpa
+127.0.0.1 pve1.lab.home.arpa
+127.0.0.1 pve2.lab.home.arpa
+127.0.0.1 pve3.lab.home.arpa
+127.0.0.1 pbs.lab.home.arpa
 127.0.0.1 ca.lab.home.arpa
 ```
 
-Use the host ports from the access table, for example
-`https://pve1.lab.home.arpa:10180`.
+| Service | With `/etc/hosts` | Without `/etc/hosts` |
+|---|---|---|
+| pve1 | [https://pve1.lab.home.arpa:10180](https://pve1.lab.home.arpa:10180) | [https://127.0.0.2:10180](https://127.0.0.2:10180) |
+| pve2 | [https://pve2.lab.home.arpa:10280](https://pve2.lab.home.arpa:10280) | [https://127.0.0.3:10280](https://127.0.0.3:10280) |
+| pve3 | [https://pve3.lab.home.arpa:10380](https://pve3.lab.home.arpa:10380) | [https://127.0.0.4:10380](https://127.0.0.4:10380) |
+| pbs | [https://pbs.lab.home.arpa:10480](https://pbs.lab.home.arpa:10480) | [https://127.0.0.5:10480](https://127.0.0.5:10480) |
+| step-ca | [https://ca.lab.home.arpa:9000](https://ca.lab.home.arpa:9000) | [https://127.0.0.1:9000](https://127.0.0.1:9000) |
 
 ## vmbr1
 

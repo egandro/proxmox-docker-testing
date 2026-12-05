@@ -41,6 +41,16 @@ outside network. A local `step-ca` issues a wildcard certificate for all lab
 hosts. Use the loopback addresses above. Optional `/etc/hosts` entries and
 Docker DNS details are in [doc/network.md](doc/network.md).
 
+Browser access still warns until the lab CA is trusted locally. Install the CA
+package for your OS and run:
+
+```bash
+/opt/lab-ca/install-browser-ca
+```
+
+See [doc/ca.md](doc/ca.md) for package install, browser refresh, and uninstall
+instructions.
+
 SSH is enabled by default. The host's `$HOME/.ssh/authorized_keys` is mounted
 unless `SSH_AUTHORIZED_KEY` is set in `.env`. See [doc/ssh.md](doc/ssh.md).
 

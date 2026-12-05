@@ -1,4 +1,4 @@
-.PHONY: start prepare stop clean ps logs network cluster shared certs pbs images
+.PHONY: start prepare stop clean mrproper ps logs network cluster shared certs pbs images
 
 up: start network cluster shared certs pbs
 
@@ -37,6 +37,11 @@ clean:
 	-docker compose down
 	# Keep shared templates, ISOs, and PBS data.
 	rm -rf ./storage ./shared/images ./shared/import
+
+# use: sudo make mrproper
+mrproper:
+	-docker compose down
+	rm -rf ./storage ./shared
 
 ps:
 	docker compose ps

@@ -21,6 +21,9 @@ make stop
 `make clean` removes `./storage`, `./shared/images`, and `./shared/import`, but
 keeps shared templates, ISOs, and `./shared/pbs` intact.
 
+For a full reset, run `sudo make mrproper`; it removes `./storage` and
+`./shared` entirely.
+
 After the containers are up:
 
 ```bash

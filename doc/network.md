@@ -52,7 +52,6 @@ Optional `/etc/hosts`:
 127.0.0.3 pve2.lab.home.arpa
 127.0.0.4 pve3.lab.home.arpa
 127.0.0.5 pbs.lab.home.arpa
-127.0.0.1 ca.lab.home.arpa
 ```
 
 | Service | With `/etc/hosts` | Without `/etc/hosts` |
@@ -61,7 +60,6 @@ Optional `/etc/hosts`:
 | pve2 | [https://pve2.lab.home.arpa:10280](https://pve2.lab.home.arpa:10280) | [https://127.0.0.3:10280](https://127.0.0.3:10280) |
 | pve3 | [https://pve3.lab.home.arpa:10380](https://pve3.lab.home.arpa:10380) | [https://127.0.0.4:10380](https://127.0.0.4:10380) |
 | pbs | [https://pbs.lab.home.arpa:10480](https://pbs.lab.home.arpa:10480) | [https://127.0.0.5:10480](https://127.0.0.5:10480) |
-| step-ca | [https://ca.lab.home.arpa:9000](https://ca.lab.home.arpa:9000) | [https://127.0.0.1:9000](https://127.0.0.1:9000) |
 
 ## vmbr1
 

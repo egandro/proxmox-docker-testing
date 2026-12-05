@@ -12,12 +12,13 @@ The target waits for PVE on each node, then adds the `shared` directory storage
 with:
 
 ```text
-iso,vztmpl,backup,images,rootdir,import
+iso,vztmpl,backup,images,rootdir,import,snippets
 ```
 
 It is idempotent: if the storage exists, the content types are updated.
 
-Use `shared` for VM disks, ISOs, container templates, imports, and backups.
+Use `shared` for VM disks, ISOs, container templates, imports, backups, and
+snippets.
 
 ## PVE local state
 

@@ -8,7 +8,7 @@ store="${PBS_STORAGE_ID:-pbs}"
 server="${PBS_SERVER:-pbs.${LAB_DOMAIN:?LAB_DOMAIN is missing}}"
 datastore="${PBS_DATASTORE:-data}"
 username="${PBS_USERNAME:-root@pam}"
-password="${PBS_PASSWORD:-${PASSWORD:?PBS_PASSWORD or PASSWORD is missing}}"
+password="${PBS_PASSWORD:-${ROOT_PASSWORD:?PBS_PASSWORD or ROOT_PASSWORD is missing}}"
 content="${PBS_CONTENT:-backup}"
 
 if pvesm status --storage "$store" >/dev/null 2>&1; then

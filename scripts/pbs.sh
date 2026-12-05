@@ -22,14 +22,14 @@ if ! enabled "${PBS_STORAGE:-false}"; then
 fi
 
 : "${LAB_DOMAIN:?LAB_DOMAIN is missing}"
-: "${PASSWORD:?PASSWORD is missing}"
+: "${ROOT_PASSWORD:?ROOT_PASSWORD is missing}"
 
 pbs_node="${PBS_NODE:-pbs}"
 pve_nodes="${PVE_NODES:-pve1 pve2 pve3}"
 pbs_store="${PBS_STORAGE_ID:-pbs}"
 pbs_datastore="${PBS_DATASTORE:-data}"
 pbs_username="${PBS_USERNAME:-root@pam}"
-pbs_password="${PBS_PASSWORD:-$PASSWORD}"
+pbs_password="${PBS_PASSWORD:-$ROOT_PASSWORD}"
 
 for i in $(seq 1 60); do
   if [ "$(docker inspect -f '{{.State.Health.Status}}' "$pbs_node" 2>/dev/null || true)" = "healthy" ]; then
@@ -74,7 +74,7 @@ for node in $nodes; do
   echo "==> $node"
   docker exec \
     -e "LAB_DOMAIN=$LAB_DOMAIN" \
-    -e "PASSWORD=$PASSWORD" \
+    -e "ROOT_PASSWORD=$ROOT_PASSWORD" \
     -e "PBS_STORAGE_ID=$pbs_store" \
     -e "PBS_DATASTORE=$pbs_datastore" \
     -e "PBS_USERNAME=$pbs_username" \

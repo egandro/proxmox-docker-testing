@@ -2,11 +2,11 @@
 
 up: start network cluster shared certs pbs
 
-images:
-	$(MAKE) -f Makefile.images build-pve build-pbs
-
 start: ca-packages
 	docker compose up -d
+
+stop:
+	docker compose down
 
 prepare:
 	@docker run --rm --user 0:0 \
@@ -26,17 +26,17 @@ shared:
 certs:
 	./scripts/certs.sh
 
+pbs:
+	./scripts/pbs.sh
+
+images:
+	$(MAKE) -f Makefile.images build-pve build-pbs
+
 ca-packages: prepare
 	docker compose up -d step-ca
 	./scripts/build-ca-packages.sh
 
 renew: certs
-
-pbs:
-	./scripts/pbs.sh
-
-stop:
-	docker compose down
 
 # use: sudo make clean
 clean:

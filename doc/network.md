@@ -48,10 +48,10 @@ the local CA package and run `/opt/lab-ca/install-browser-ca`; see
 Optional `/etc/hosts`:
 
 ```text
-127.0.0.1 pve1.lab.home.arpa
-127.0.0.1 pve2.lab.home.arpa
-127.0.0.1 pve3.lab.home.arpa
-127.0.0.1 pbs.lab.home.arpa
+127.0.0.2 pve1.lab.home.arpa
+127.0.0.3 pve2.lab.home.arpa
+127.0.0.4 pve3.lab.home.arpa
+127.0.0.5 pbs.lab.home.arpa
 127.0.0.1 ca.lab.home.arpa
 ```
 

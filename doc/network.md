@@ -43,14 +43,14 @@ Alternatives:
 
 Browser certificate warnings remain until the host trusts the lab CA.
 
-Optional `/etc/hosts` entries if you want to use the FQDNs on the host:
+Optional `/etc/hosts`:
 
 ```text
-127.0.0.2 pve1.lab.home.arpa pve1
-127.0.0.3 pve2.lab.home.arpa pve2
-127.0.0.4 pve3.lab.home.arpa pve3
-127.0.0.5 pbs.lab.home.arpa pbs
-127.0.0.1 ca.lab.home.arpa ca
+127.0.0.2 pve1.lab.home.arpa
+127.0.0.3 pve2.lab.home.arpa
+127.0.0.4 pve3.lab.home.arpa
+127.0.0.5 pbs.lab.home.arpa
+127.0.0.1 ca.lab.home.arpa
 ```
 
 Use the host ports from the access table, for example

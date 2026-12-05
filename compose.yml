@@ -21,7 +21,7 @@ services:
       - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE1_VMBR1_IP:-10.50.0.11}/${VMBR1_PREFIX:-24}
     environment:
       PASSWORD: "${ROOT_PASSWORD:-root}"
-      SSH_ENABLE: "${SSH_ENABLE:-N}"
+      SSH_ENABLE: "${SSH_ENABLE:-Y}"
     ports:
       - "${PVE1_HTTPS_PORT:-10180}:8006"
       - "${PVE1_SSH_PORT:-10122}:22"
@@ -32,7 +32,7 @@ services:
       - ./scripts:/usr/local/bin/scripts:ro
       - ./storage/step-ca/certs:/etc/lab-ca:ro
       - type: bind
-        source: "${SSH_AUTHORIZED_KEY:-/dev/null}"
+        source: "${SSH_AUTHORIZED_KEY:-${HOME}/.ssh/authorized_keys}"
         target: /run/ssh-imports/authorized_keys.in
         read_only: true
         bind:
@@ -61,7 +61,7 @@ services:
       - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE2_VMBR1_IP:-10.50.0.12}/${VMBR1_PREFIX:-24}
     environment:
       PASSWORD: "${ROOT_PASSWORD:-root}"
-      SSH_ENABLE: "${SSH_ENABLE:-N}"
+      SSH_ENABLE: "${SSH_ENABLE:-Y}"
     ports:
       - "${PVE2_HTTPS_PORT:-10280}:8006"
       - "${PVE2_SSH_PORT:-10222}:22"
@@ -72,7 +72,7 @@ services:
       - ./scripts:/usr/local/bin/scripts:ro
       - ./storage/step-ca/certs:/etc/lab-ca:ro
       - type: bind
-        source: "${SSH_AUTHORIZED_KEY:-/dev/null}"
+        source: "${SSH_AUTHORIZED_KEY:-${HOME}/.ssh/authorized_keys}"
         target: /run/ssh-imports/authorized_keys.in
         read_only: true
         bind:
@@ -101,7 +101,7 @@ services:
       - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE3_VMBR1_IP:-10.50.0.13}/${VMBR1_PREFIX:-24}
     environment:
       PASSWORD: "${ROOT_PASSWORD:-root}"
-      SSH_ENABLE: "${SSH_ENABLE:-N}"
+      SSH_ENABLE: "${SSH_ENABLE:-Y}"
     ports:
       - "${PVE3_HTTPS_PORT:-10380}:8006"
       - "${PVE3_SSH_PORT:-10322}:22"
@@ -112,7 +112,7 @@ services:
       - ./scripts:/usr/local/bin/scripts:ro
       - ./storage/step-ca/certs:/etc/lab-ca:ro
       - type: bind
-        source: "${SSH_AUTHORIZED_KEY:-/dev/null}"
+        source: "${SSH_AUTHORIZED_KEY:-${HOME}/.ssh/authorized_keys}"
         target: /run/ssh-imports/authorized_keys.in
         read_only: true
         bind:
@@ -139,7 +139,7 @@ services:
     environment:
       TZ: "UTC"
       PASSWORD: "${ROOT_PASSWORD:-root}"
-      SSH_ENABLE: "${SSH_ENABLE:-N}"
+      SSH_ENABLE: "${SSH_ENABLE:-Y}"
     ports:
       - "${PBS_HTTPS_PORT:-10480}:8007"
       - "${PBS_SSH_PORT:-10422}:22"
@@ -151,7 +151,7 @@ services:
       - ./scripts:/usr/local/bin/scripts:ro
       - ./storage/step-ca/certs:/etc/lab-ca:ro
       - type: bind
-        source: "${SSH_AUTHORIZED_KEY:-/dev/null}"
+        source: "${SSH_AUTHORIZED_KEY:-${HOME}/.ssh/authorized_keys}"
         target: /run/ssh-imports/authorized_keys.in
         read_only: true
         bind:
@@ -189,7 +189,7 @@ services:
     volumes:
       - ./storage/jumphost:/config
       - type: bind
-        source: "${SSH_AUTHORIZED_KEY:-/dev/null}"
+        source: "${SSH_AUTHORIZED_KEY:-${HOME}/.ssh/authorized_keys}"
         target: /authorized_keys
         read_only: true
         bind:

@@ -18,7 +18,7 @@ enabled() {
   esac
 }
 
-if ! enabled "${PBS_STORAGE:-false}"; then
+if ! enabled "${PBS_STORAGE:-true}"; then
   echo "PBS_STORAGE is not enabled; skipping PBS storage assignment."
   exit 0
 fi

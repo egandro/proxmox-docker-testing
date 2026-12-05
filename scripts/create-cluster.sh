@@ -18,7 +18,7 @@ enabled() {
   esac
 }
 
-if ! enabled "${CLUSTER_MODE:-false}"; then
+if ! enabled "${CLUSTER_MODE:-true}"; then
   echo "CLUSTER_MODE is not enabled; skipping cluster creation."
   exit 0
 fi

@@ -27,7 +27,7 @@ for f in compose.yml .github/dependabot.yml .github/workflows/*.yml; do
 done
 
 echo "==> compose config"
-ROOT_PASSWORD=test STEPCA_PASSWORD=test SSH_AUTHORIZED_KEY=/dev/null \
+ROOT_PASSWORD=test STEPCA_PASSWORD=test PROXMOX_AUTHORIZED_KEY=/dev/null \
   docker compose config -q || fail=1
 
 exit "$fail"

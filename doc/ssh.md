@@ -31,18 +31,24 @@ $HOME/.ssh/authorized_keys
 Override it in `.env`:
 
 ```bash
-SSH_AUTHORIZED_KEY=$HOME/.ssh/id_ed25519.pub
+PROXMOX_AUTHORIZED_KEY=$HOME/.ssh/id_ed25519.pub
 # or a repo-local file:
-SSH_AUTHORIZED_KEY=./authorized_keys
+PROXMOX_AUTHORIZED_KEY=./authorized_keys
 ```
 
 The path may be absolute or relative to the project root. The file may contain
 multiple public keys, one per line.
 
-The same file is mounted read-only into PVE, PBS, and the jumphost:
+`PROXMOX_AUTHORIZED_KEY` is mounted read-only into PVE and PBS for root SSH
+access. The jumphost uses `JUMPHOST_AUTHORIZED_KEY`, which defaults to
+`PROXMOX_AUTHORIZED_KEY`, through `PUBLIC_KEY_FILE`. Set it to keep guest access
+separate from PVE/PBS root access:
 
-- PVE/PBS use it for root SSH access.
-- The jumphost uses it through `PUBLIC_KEY_FILE`.
+```bash
+JUMPHOST_AUTHORIZED_KEY=./jumphost_keys
+```
+
+`SSH_AUTHORIZED_KEY` is still accepted as a fallback for older `.env` files.
 
 The repo-local `./authorized_keys` file is ignored by Git. Never put private
 keys in the repository.
@@ -55,7 +61,7 @@ SSH_ENABLE=N
 
 ## VM SSH keys
 
-VM keys are separate from `SSH_AUTHORIZED_KEY`. Set them through the VM's
+VM keys are separate from `PROXMOX_AUTHORIZED_KEY`. Set them through the VM's
 cloud-init `sshkeys`, `qm set <vmid> --sshkeys <file>`, or by adding them to the
 guest's `~/.ssh/authorized_keys`.
 

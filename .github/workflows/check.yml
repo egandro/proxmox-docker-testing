@@ -34,5 +34,5 @@ jobs:
         env:
           ROOT_PASSWORD: test
           STEPCA_PASSWORD: test
-          SSH_AUTHORIZED_KEY: /dev/null
+          PROXMOX_AUTHORIZED_KEY: /dev/null
         run: docker compose config -q

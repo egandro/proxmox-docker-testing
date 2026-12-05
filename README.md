@@ -65,7 +65,8 @@ See [doc/ca.md](doc/ca.md) for package install, browser refresh, and uninstall
 instructions.
 
 SSH is enabled by default. The host's `$HOME/.ssh/authorized_keys` is mounted
-unless `SSH_AUTHORIZED_KEY` is set in `.env`. See [doc/ssh.md](doc/ssh.md).
+unless `PROXMOX_AUTHORIZED_KEY` is set in `.env`. The jumphost can use a
+separate file via `JUMPHOST_AUTHORIZED_KEY`. See [doc/ssh.md](doc/ssh.md).
 
 ## Defaults
 

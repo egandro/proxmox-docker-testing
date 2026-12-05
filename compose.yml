@@ -1,5 +1,11 @@
 name: pve-cluster
 
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 x-ssh-authorized-key: &ssh-authorized-key
   type: bind
   source: "${SSH_AUTHORIZED_KEY:-${HOME}/.ssh/authorized_keys}"
@@ -38,6 +44,7 @@ services:
       - ./shared:/shared
       - ./scripts:/usr/local/bin/scripts:ro
       - *ssh-authorized-key
+    logging: *default-logging
     restart: always
     privileged: true
     stop_grace_period: 2m
@@ -71,6 +78,7 @@ services:
       - ./shared:/shared
       - ./scripts:/usr/local/bin/scripts:ro
       - *ssh-authorized-key
+    logging: *default-logging
     restart: always
     privileged: true
     stop_grace_period: 2m
@@ -104,6 +112,7 @@ services:
       - ./shared:/shared
       - ./scripts:/usr/local/bin/scripts:ro
       - *ssh-authorized-key
+    logging: *default-logging
     restart: always
     privileged: true
     stop_grace_period: 2m
@@ -135,6 +144,7 @@ services:
       - ./shared/pbs/data:/var/lib/proxmox-backup
       - ./scripts:/usr/local/bin/scripts:ro
       - *ssh-authorized-key
+    logging: *default-logging
     restart: always
     stop_grace_period: 2m
 
@@ -168,6 +178,7 @@ services:
     volumes:
       - ./storage/jumphost:/config
       - *ssh-authorized-key
+    logging: *default-logging
     restart: always
 
   dnsmasq:
@@ -200,6 +211,7 @@ services:
     volumes:
       - ./dnsmasq/dnsmasq.conf:/etc/dnsmasq.conf:ro
       - ./dnsmasq/leases:/var/lib/dnsmasq
+    logging: *default-logging
     restart: always
 
   step-ca:
@@ -222,6 +234,7 @@ services:
       - "127.0.0.1:${STEPCA_PORT:-9000}:9000"
     volumes:
       - ./step-ca:/home/step
+    logging: *default-logging
     restart: always
 
 networks:

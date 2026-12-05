@@ -101,7 +101,18 @@ chmod 0644 "$archdir/root_ca.crt"
 chmod 0755 "$archdir/install-browser-ca" "$archdir/uninstall-browser-ca"
 
 rm -f "$out/lab-ca-certificates.pkg.tar.zst"
-(cd "$archdir" && makepkg --noconfirm --nodeps --force >/dev/null)
+docker run --rm \
+  -e "HOST_UID=$(id -u)" \
+  -e "HOST_GID=$(id -g)" \
+  -v "$archdir:/build" \
+  archlinux:latest \
+  bash -c '
+    pacman -Sy --noconfirm --needed base-devel >/dev/null
+    id build >/dev/null 2>&1 || useradd -m -u "$HOST_UID" build
+    chown -R build:build /build
+    runuser -u build -- bash -c "cd /build && makepkg --noconfirm --nodeps --force"
+    chown "$HOST_UID:$HOST_GID" /build/*.pkg.tar.zst
+  '
 mv "$archdir"/lab-ca-certificates-*.pkg.tar.zst "$out/lab-ca-certificates.pkg.tar.zst"
 
 echo "$out/lab-ca-certificates.deb"

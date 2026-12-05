@@ -22,6 +22,8 @@ install_ca_package() {
     if dpkg -s lab-ca-certificates >/dev/null 2>&1; then
       return 0
     fi
+    # Recover from an interrupted dpkg run (e.g. container restarted mid-install).
+    DEBIAN_FRONTEND=noninteractive dpkg --configure -a >/dev/null 2>&1 || true
     DEBIAN_FRONTEND=noninteractive apt-get update >/dev/null
     DEBIAN_FRONTEND=noninteractive apt-get install -y "$deb" >/dev/null && return 0
   elif [ -f "$apk" ] && command -v apk >/dev/null 2>&1; then

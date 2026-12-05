@@ -1,4 +1,4 @@
-.PHONY: start prepare stop clean mrproper ps logs network cluster shared certs pbs images ca-packages renew
+.PHONY: pbs-guard start prepare stop clean mrproper ps logs network cluster shared certs pbs images ca-packages renew
 
 up: start network cluster shared certs pbs
 
@@ -8,11 +8,22 @@ start: ca-packages
 stop:
 	docker compose down
 
-prepare:
+prepare: pbs-guard
 	@docker run --rm --user 0:0 \
 		-v "$(CURDIR)/step-ca:/step-ca" \
 		--entrypoint /bin/bash smallstep/step-ca:latest \
 		-c 'mkdir -p /step-ca/certs && chown -R 1000:1000 /step-ca'
+
+# A start killed during PBS's first-time datastore init leaves a bare .chunks
+# without datastore.cfg, and PBS then crash-loops with EEXIST. Remove it only if
+# the chunk store is pristine (<=1 file); otherwise stop and let the user decide.
+pbs-guard:
+	@[ -d shared/pbs/data/datastore/.chunks ] || exit 0; \
+	docker run --rm --user 0:0 -v "$(CURDIR)/shared/pbs:/p" --entrypoint /bin/sh smallstep/step-ca:latest -c ' \
+		[ -s /p/config/datastore.cfg ] && exit 0; \
+		n=$$(find /p/data/datastore/.chunks -type f | head -2 | wc -l); \
+		if [ "$$n" -le 1 ]; then echo "Removing half-initialised PBS datastore"; rm -rf /p/data/datastore/.chunks /p/data/datastore/.lock; \
+		else echo "PBS has chunks but no datastore.cfg; not deleting. Inspect shared/pbs/data/datastore" >&2; exit 1; fi'
 
 network:
 	./scripts/vmbr1.sh host

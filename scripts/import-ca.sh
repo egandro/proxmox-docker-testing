@@ -16,7 +16,7 @@ case "$mode" in
 esac
 
 install_package() {
-  local name="$1" deb="$ca_dir/$1.deb" apk="$ca_dir/$1.apk"
+  local deb="$ca_dir/$1.deb" apk="$ca_dir/$1.apk"
   if [ -f "$deb" ] && command -v apt-get >/dev/null 2>&1; then
     DEBIAN_FRONTEND=noninteractive dpkg --configure -a >/dev/null 2>&1 || true
     DEBIAN_FRONTEND=noninteractive apt-get update >/dev/null

@@ -24,22 +24,34 @@ make up
 
 ## Access
 
+Add the lab names to `/etc/hosts` once:
+
+```text
+127.0.0.2 pve1.lab.home.arpa
+127.0.0.3 pve2.lab.home.arpa
+127.0.0.4 pve3.lab.home.arpa
+127.0.0.5 pbs.lab.home.arpa
+127.0.0.6 jump.lab.home.arpa
+```
+
 | Service | Web | SSH |
 |---|---|---|
-| pve1 | `https://127.0.0.2:10180` | `ssh -p 10122 root@127.0.0.1` |
-| pve2 | `https://127.0.0.3:10280` | `ssh -p 10222 root@127.0.0.1` |
-| pve3 | `https://127.0.0.4:10380` | `ssh -p 10322 root@127.0.0.1` |
-| pbs | `https://127.0.0.5:10480` | `ssh -p 10422 root@127.0.0.1` |
+| pve1 | `https://pve1.lab.home.arpa:8006` | `ssh -p 2222 root@pve1.lab.home.arpa` |
+| pve2 | `https://pve2.lab.home.arpa:8006` | `ssh -p 2222 root@pve2.lab.home.arpa` |
+| pve3 | `https://pve3.lab.home.arpa:8006` | `ssh -p 2222 root@pve3.lab.home.arpa` |
+| pbs | `https://pbs.lab.home.arpa:8007` | `ssh -p 2222 root@pbs.lab.home.arpa` |
+| jumphost | — | `ssh -p 2222 jump@jump.lab.home.arpa` (VMs) |
 | step-ca | `https://127.0.0.1:9000` | — |
-| jumphost | — | `ssh -p 10522 jump@127.0.0.1` |
 
-The `127.0.0.x` addresses are intentional: browser cookies ignore ports, so
-using `localhost` for all PVE nodes mixes their sessions.
+The same names work inside the lab, where Docker DNS resolves them. Web ports
+are identical inside and outside; SSH is `22` inside and `2222` from the host,
+because the host's own sshd owns `22`. Distinct hostnames also keep browser
+cookies separate (cookies ignore ports). The jumphost is the gateway to VMs on
+`vmbr1`.
 
-`lab.home.arpa` is Docker-internal and is not resolvable from the host or the
-outside network. A local `step-ca` issues a wildcard certificate for all lab
-hosts. Use the loopback addresses above. Optional `/etc/hosts` entries and
-Docker DNS details are in [doc/network.md](doc/network.md).
+`lab.home.arpa` is Docker-internal and is not resolvable without the
+`/etc/hosts` block above. A local `step-ca` issues a wildcard certificate for
+all lab hosts. See [doc/network.md](doc/network.md) for the address details.
 
 Browser access still warns until the lab CA is trusted locally. Install the CA
 package for your OS and run:

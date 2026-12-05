@@ -3,11 +3,11 @@
 Proxmox Backup Server runs alongside the PVE nodes.
 
 - Container/FQDN: `pbs` / `pbs.lab.home.arpa`
-- URL: `https://127.0.0.5:10480`
-- HTTPS port: `PBS_HTTPS_PORT` (default `10480`)
-- SSH: `ssh -p 10422 root@127.0.0.1` from the host, or
+- URL: `https://pbs.lab.home.arpa:8007`
+- HTTPS port: `PBS_HTTPS_PORT` (default `8007`)
+- SSH: `ssh -p 2222 root@pbs.lab.home.arpa` from the host, or
   `ssh root@pbs.lab.home.arpa` from inside Docker
-- SSH port: `PBS_SSH_PORT` (default `10422`)
+- The host SSH port is `2222`; the host's own sshd owns `22`
 - Network: default Docker network only; not attached to `vmbr1`
 - Data and config: `./shared/pbs`
 - Datastore: `data`

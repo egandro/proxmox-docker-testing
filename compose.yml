@@ -37,8 +37,8 @@ services:
       PASSWORD: "${ROOT_PASSWORD:-root}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
     ports:
-      - "${PVE1_HTTPS_PORT:-10180}:8006"
-      - "${PVE1_SSH_PORT:-10122}:22"
+      - "${PVE1_BIND_IP:-127.0.0.2}:${PVE1_HTTPS_PORT:-8006}:8006"
+      - "${PVE1_BIND_IP:-127.0.0.2}:${PVE1_SSH_PORT:-2222}:22"
     volumes:
       - ./storage/pve1/data:/var/lib/vz
       - ./storage/pve1/config:/var/lib/pve-cluster
@@ -72,8 +72,8 @@ services:
       PASSWORD: "${ROOT_PASSWORD:-root}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
     ports:
-      - "${PVE2_HTTPS_PORT:-10280}:8006"
-      - "${PVE2_SSH_PORT:-10222}:22"
+      - "${PVE2_BIND_IP:-127.0.0.3}:${PVE2_HTTPS_PORT:-8006}:8006"
+      - "${PVE2_BIND_IP:-127.0.0.3}:${PVE2_SSH_PORT:-2222}:22"
     volumes:
       - ./storage/pve2/data:/var/lib/vz
       - ./storage/pve2/config:/var/lib/pve-cluster
@@ -107,8 +107,8 @@ services:
       PASSWORD: "${ROOT_PASSWORD:-root}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
     ports:
-      - "${PVE3_HTTPS_PORT:-10380}:8006"
-      - "${PVE3_SSH_PORT:-10322}:22"
+      - "${PVE3_BIND_IP:-127.0.0.4}:${PVE3_HTTPS_PORT:-8006}:8006"
+      - "${PVE3_BIND_IP:-127.0.0.4}:${PVE3_SSH_PORT:-2222}:22"
     volumes:
       - ./storage/pve3/data:/var/lib/vz
       - ./storage/pve3/config:/var/lib/pve-cluster
@@ -140,8 +140,8 @@ services:
       PASSWORD: "${ROOT_PASSWORD:-root}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
     ports:
-      - "${PBS_HTTPS_PORT:-10480}:8007"
-      - "${PBS_SSH_PORT:-10422}:22"
+      - "${PBS_BIND_IP:-127.0.0.5}:${PBS_HTTPS_PORT:-8007}:8007"
+      - "${PBS_BIND_IP:-127.0.0.5}:${PBS_SSH_PORT:-2222}:22"
     tmpfs:
       - /run
     volumes:
@@ -173,7 +173,7 @@ services:
       PASSWORD_ACCESS: "false"
       SUDO_ACCESS: "false"
     ports:
-      - "${JUMPHOST_SSH_PORT:-10522}:2222"
+      - "${JUMPHOST_BIND_IP:-127.0.0.6}:${JUMPHOST_SSH_PORT:-2222}:2222"
     networks:
       default:
         aliases:

@@ -37,6 +37,7 @@ The step-ca state lives under `./step-ca`, including the CA packages:
 ```text
 ./step-ca/certs/lab-ca-certificates.deb
 ./step-ca/certs/lab-ca-certificates.apk
+./step-ca/certs/lab-ca-certificates.pkg.tar.zst
 ```
 
 ## PBS data

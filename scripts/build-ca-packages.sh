@@ -90,5 +90,20 @@ docker run --rm \
     chown -R "$HOST_UID:$HOST_GID" /pkg
   '
 
+archdir="$tmp/arch"
+mkdir -p "$archdir"
+cp packaging/arch/PKGBUILD "$archdir/PKGBUILD"
+cp packaging/arch/lab-ca-certificates.install "$archdir/lab-ca-certificates.install"
+cp "$cert" "$archdir/root_ca.crt"
+cp packaging/lab-ca/install-browser-ca "$archdir/install-browser-ca"
+cp packaging/lab-ca/uninstall-browser-ca "$archdir/uninstall-browser-ca"
+chmod 0644 "$archdir/root_ca.crt"
+chmod 0755 "$archdir/install-browser-ca" "$archdir/uninstall-browser-ca"
+
+rm -f "$out/lab-ca-certificates.pkg.tar.zst"
+(cd "$archdir" && makepkg --noconfirm --nodeps --force >/dev/null)
+mv "$archdir"/lab-ca-certificates-*.pkg.tar.zst "$out/lab-ca-certificates.pkg.tar.zst"
+
 echo "$out/lab-ca-certificates.deb"
 echo "$out/lab-ca-certificates.apk"
+echo "$out/lab-ca-certificates.pkg.tar.zst"

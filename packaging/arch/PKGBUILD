@@ -1,0 +1,18 @@
+pkgname=lab-ca-certificates
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Lab root CA certificate and browser trust helpers"
+arch=('any')
+url="https://github.com/egandro/proxmox-docker-testing"
+license=('MIT')
+depends=('ca-certificates' 'nss')
+install=lab-ca-certificates.install
+source=('root_ca.crt' 'install-browser-ca' 'uninstall-browser-ca')
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm644 "$srcdir/root_ca.crt" "$pkgdir/usr/share/ca-certificates/trust-source/anchors/lab-ca.crt"
+  install -Dm644 "$srcdir/root_ca.crt" "$pkgdir/opt/lab-ca/root_ca.crt"
+  install -Dm755 "$srcdir/install-browser-ca" "$pkgdir/opt/lab-ca/install-browser-ca"
+  install -Dm755 "$srcdir/uninstall-browser-ca" "$pkgdir/opt/lab-ca/uninstall-browser-ca"
+}

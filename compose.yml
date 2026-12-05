@@ -1,10 +1,10 @@
 name: pve-cluster
 
-x-lab-ca: &lab-ca
-  type: bind
-  source: ./step-ca/certs
-  target: /etc/lab-ca
-  read_only: true
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 
 x-ssh-authorized-key: &ssh-authorized-key
   type: bind
@@ -31,21 +31,20 @@ services:
       vmbr1:
         ipv4_address: ${PVE1_VMBR1_IP:-10.50.0.11}
     post_start:
-      - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
       - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE1_VMBR1_IP:-10.50.0.11}/${VMBR1_PREFIX:-24}
     environment:
-      PASSWORD: "${ROOT_PASSWORD:-root}"
+      PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
     ports:
-      - "${PVE1_HTTPS_PORT:-10180}:8006"
-      - "${PVE1_SSH_PORT:-10122}:22"
+      - "${PVE1_BIND_IP:-127.0.0.2}:${PVE1_HTTPS_PORT:-8006}:8006"
+      - "${PVE1_BIND_IP:-127.0.0.2}:${PVE1_SSH_PORT:-2222}:22"
     volumes:
       - ./storage/pve1/data:/var/lib/vz
       - ./storage/pve1/config:/var/lib/pve-cluster
       - ./shared:/shared
       - ./scripts:/usr/local/bin/scripts:ro
-      - *lab-ca
       - *ssh-authorized-key
+    logging: *default-logging
     restart: always
     privileged: true
     stop_grace_period: 2m
@@ -66,21 +65,20 @@ services:
       vmbr1:
         ipv4_address: ${PVE2_VMBR1_IP:-10.50.0.12}
     post_start:
-      - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
       - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE2_VMBR1_IP:-10.50.0.12}/${VMBR1_PREFIX:-24}
     environment:
-      PASSWORD: "${ROOT_PASSWORD:-root}"
+      PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
     ports:
-      - "${PVE2_HTTPS_PORT:-10280}:8006"
-      - "${PVE2_SSH_PORT:-10222}:22"
+      - "${PVE2_BIND_IP:-127.0.0.3}:${PVE2_HTTPS_PORT:-8006}:8006"
+      - "${PVE2_BIND_IP:-127.0.0.3}:${PVE2_SSH_PORT:-2222}:22"
     volumes:
       - ./storage/pve2/data:/var/lib/vz
       - ./storage/pve2/config:/var/lib/pve-cluster
       - ./shared:/shared
       - ./scripts:/usr/local/bin/scripts:ro
-      - *lab-ca
       - *ssh-authorized-key
+    logging: *default-logging
     restart: always
     privileged: true
     stop_grace_period: 2m
@@ -101,21 +99,20 @@ services:
       vmbr1:
         ipv4_address: ${PVE3_VMBR1_IP:-10.50.0.13}
     post_start:
-      - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
       - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE3_VMBR1_IP:-10.50.0.13}/${VMBR1_PREFIX:-24}
     environment:
-      PASSWORD: "${ROOT_PASSWORD:-root}"
+      PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
     ports:
-      - "${PVE3_HTTPS_PORT:-10380}:8006"
-      - "${PVE3_SSH_PORT:-10322}:22"
+      - "${PVE3_BIND_IP:-127.0.0.4}:${PVE3_HTTPS_PORT:-8006}:8006"
+      - "${PVE3_BIND_IP:-127.0.0.4}:${PVE3_SSH_PORT:-2222}:22"
     volumes:
       - ./storage/pve3/data:/var/lib/vz
       - ./storage/pve3/config:/var/lib/pve-cluster
       - ./shared:/shared
       - ./scripts:/usr/local/bin/scripts:ro
-      - *lab-ca
       - *ssh-authorized-key
+    logging: *default-logging
     restart: always
     privileged: true
     stop_grace_period: 2m
@@ -133,23 +130,21 @@ services:
       default:
         aliases:
           - pbs.${LAB_DOMAIN:-lab.home.arpa}
-    post_start:
-      - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
     environment:
       TZ: "UTC"
-      PASSWORD: "${ROOT_PASSWORD:-root}"
+      PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
     ports:
-      - "${PBS_HTTPS_PORT:-10480}:8007"
-      - "${PBS_SSH_PORT:-10422}:22"
+      - "${PBS_BIND_IP:-127.0.0.5}:${PBS_HTTPS_PORT:-8007}:8007"
+      - "${PBS_BIND_IP:-127.0.0.5}:${PBS_SSH_PORT:-2222}:22"
     tmpfs:
       - /run
     volumes:
       - ./shared/pbs/config:/etc/proxmox-backup
       - ./shared/pbs/data:/var/lib/proxmox-backup
       - ./scripts:/usr/local/bin/scripts:ro
-      - *lab-ca
       - *ssh-authorized-key
+    logging: *default-logging
     restart: always
     stop_grace_period: 2m
 
@@ -165,15 +160,15 @@ services:
     dns:
       - "${VMBR1_DNSMASQ_IP:-10.50.0.10}"
     environment:
-      PUID: "1000"
-      PGID: "1000"
+      PUID: "${PUID:-1000}"
+      PGID: "${PGID:-1000}"
       TZ: "UTC"
       USER_NAME: "${JUMPHOST_USER:-jump}"
       PUBLIC_KEY_FILE: /run/ssh-imports/authorized_keys.in
       PASSWORD_ACCESS: "false"
       SUDO_ACCESS: "false"
     ports:
-      - "${JUMPHOST_SSH_PORT:-10522}:2222"
+      - "${JUMPHOST_BIND_IP:-127.0.0.6}:${JUMPHOST_SSH_PORT:-2222}:2222"
     networks:
       default:
         aliases:
@@ -183,6 +178,7 @@ services:
     volumes:
       - ./storage/jumphost:/config
       - *ssh-authorized-key
+    logging: *default-logging
     restart: always
 
   dnsmasq:
@@ -201,11 +197,9 @@ services:
       - --log-facility=-
       - --no-resolv
       - --listen-address=${VMBR1_DNSMASQ_IP:-10.50.0.10}
+      - --dhcp-range=${VMBR1_DHCP_RANGE:-10.50.0.100,10.50.0.199,255.255.255.0,12h}
       - --domain=${LAB_DOMAIN:-lab.home.arpa}
       - --server=${DNS_UPSTREAM:-127.0.0.11}
-    depends_on:
-      step-ca:
-        condition: service_healthy
     cap_add:
       - NET_RAW
       - NET_ADMIN
@@ -215,13 +209,10 @@ services:
         ipv4_address: ${VMBR1_DNSMASQ_IP:-10.50.0.10}
         aliases:
           - dnsmasq.${LAB_DOMAIN:-lab.home.arpa}
-    post_start:
-      - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
     volumes:
       - ./dnsmasq/dnsmasq.conf:/etc/dnsmasq.conf:ro
       - ./dnsmasq/leases:/var/lib/dnsmasq
-      - ./scripts:/usr/local/bin/scripts:ro
-      - *lab-ca
+    logging: *default-logging
     restart: always
 
   step-ca:
@@ -233,7 +224,7 @@ services:
     environment:
       DOCKER_STEPCA_INIT_NAME: "Lab CA"
       DOCKER_STEPCA_INIT_DNS_NAMES: "ca.${LAB_DOMAIN:-lab.home.arpa},step-ca,localhost,127.0.0.1"
-      DOCKER_STEPCA_INIT_PASSWORD: "${STEPCA_PASSWORD:-changeme}"
+      DOCKER_STEPCA_INIT_PASSWORD: "${STEPCA_PASSWORD:?set STEPCA_PASSWORD in .env}"
       DOCKER_STEPCA_INIT_PROVISIONER_NAME: "admin"
       DOCKER_STEPCA_INIT_ADDRESS: ":9000"
     networks:
@@ -244,6 +235,7 @@ services:
       - "127.0.0.1:${STEPCA_PORT:-9000}:9000"
     volumes:
       - ./step-ca:/home/step
+    logging: *default-logging
     restart: always
 
 networks:

@@ -17,7 +17,6 @@ api_host: pve1.lab.home.arpa
 api_user: ansible@pve
 api_token_id: ansible
 api_token_secret: ...
-validate_certs: false
 ```
 
 Rerunning the script removes and recreates the token, so the previous secret
@@ -26,7 +25,8 @@ stops working.
 - In a cluster, run it on one node; the user and token are cluster-wide.
 - Without a cluster, each node has its own user and token.
 
-Set `validate_certs: true` only if the Ansible host trusts the lab CA.
+The generated output does not set `validate_certs`. Set it to `false` only if
+the Ansible host does not trust the lab CA.
 
 Optional overrides:
 

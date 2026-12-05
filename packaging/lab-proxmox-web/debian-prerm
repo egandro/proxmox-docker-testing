@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+# The live PVE/PBS certificate is left in place on removal.
+exit 0

@@ -1,18 +1,35 @@
-.PHONY: pbs-guard start prepare stop clean mrproper ps logs network cluster shared certs pbs images ca-packages renew
+.PHONY: enforce-password pbs-guard start deploy-ca prepare stop clean mrproper ps logs check network cluster shared certs pbs images ca-packages renew
 
-up: start network cluster shared certs pbs
+up: deploy-ca network cluster shared certs pbs
 
-start: ca-packages
+start: enforce-password
 	docker compose up -d
+
+deploy-ca: ca-packages
+	docker compose up -d
+	./scripts/docker-deploy-ca.sh ca
+
+ca-packages: prepare
+	docker compose up -d step-ca
+	./scripts/build-ca-packages.sh
 
 stop:
 	docker compose down
 
-prepare: pbs-guard
+check:
+	./scripts/check.sh
+
+# Ensure .env exists and its password values are not empty or placeholders.
+# Missing or placeholder values are replaced with generated 128-bit passwords.
+# Existing non-placeholder values are left untouched.
+enforce-password:
+	@./scripts/enforce-password.sh
+
+prepare: enforce-password pbs-guard
 	@docker run --rm --user 0:0 \
 		-v "$(CURDIR)/step-ca:/step-ca" \
 		--entrypoint /bin/bash smallstep/step-ca:latest \
-		-c 'mkdir -p /step-ca/certs && chown -R 1000:1000 /step-ca'
+		-c 'mkdir -p /step-ca/certs /step-ca/public && chown -R 1000:1000 /step-ca'
 
 # A start killed during PBS's first-time datastore init leaves a bare .chunks
 # without datastore.cfg, and PBS then crash-loops with EEXIST. Remove it only if
@@ -37,15 +54,11 @@ shared:
 certs:
 	./scripts/certs.sh
 
-pbs:
+pbs: enforce-password
 	./scripts/pbs.sh
 
 images:
 	$(MAKE) -f Makefile.images build-pve build-pbs
-
-ca-packages: prepare
-	docker compose up -d step-ca
-	./scripts/build-ca-packages.sh
 
 renew: certs
 

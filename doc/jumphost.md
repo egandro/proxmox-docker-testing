@@ -5,9 +5,10 @@ Docker network and on `vmbr1`.
 
 - Container/FQDN: `jumphost` / `jump.lab.home.arpa`
 - `vmbr1`: `10.50.0.20` (outside the DHCP range)
-- SSH from the host: `ssh -p 10522 jump@127.0.0.1`
+- SSH from the host: `ssh -p 2222 jump@jump.lab.home.arpa`
 - User: `JUMPHOST_USER` (default `jump`)
-- SSH port: `JUMPHOST_SSH_PORT` (default `10522`)
+- Container user: `PUID`/`PGID` (default `1000:1000`)
+- SSH port: `JUMPHOST_SSH_PORT` (default `2222`)
 - vmbr1 address: `JUMPHOST_VMBR1_IP` (default `10.50.0.20`)
 - Config: `./storage/jumphost`
 - Authentication: `SSH_AUTHORIZED_KEY` mounted at
@@ -16,13 +17,15 @@ Docker network and on `vmbr1`.
 `jumphost/Dockerfile` is a thin wrapper around the official image. It only
 enables `AllowTcpForwarding` so `ProxyJump` works.
 
-Use it from the host without storing a PVE key on the jumphost:
+Use it to reach VMs on `vmbr1` without storing a VM key on the jumphost:
 
 ```bash
-ssh -J jump@127.0.0.1:10522 root@10.50.0.11
+ssh -J jump@jump.lab.home.arpa:2222 root@vm-name.lab.home.arpa
 ```
 
-The jumphost can resolve the PVE FQDNs and reach the `10.50.0.0/24` network.
+The jumphost resolves lab names through dnsmasq and reaches the
+`10.50.0.0/24` network. PVE and PBS are reached directly from the host on port
+`2222`; the jumphost is not their entry point.
 
 SSH from inside the jumphost to another machine requires a private key on the
 jumphost or SSH agent forwarding. `ProxyJump` uses the key from the machine

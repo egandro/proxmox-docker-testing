@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+  remove|purge)
+    rm -f /opt/lab-ca/wildcard-fullchain.crt /opt/lab-ca/wildcard.key
+    ;;
+esac

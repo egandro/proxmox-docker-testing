@@ -32,12 +32,16 @@ The PVE node data and local PVE state live under:
 This includes each node's local `local` storage and PVE cluster state.
 
 The jumphost config lives under `./storage/jumphost`.
-The step-ca state lives under `./step-ca`, including the CA packages:
+The step-ca state lives under `./step-ca`. Public artifacts are in
+`./step-ca/public`; the wildcard certificate/key are in `./step-ca/certs`; the
+Debian web certificate package is in `./step-ca/web` (private).
 
 ```text
-./step-ca/certs/lab-ca-certificates.deb
-./step-ca/certs/lab-ca-certificates.apk
-./step-ca/certs/lab-ca-certificates.pkg.tar.zst
+./step-ca/public/root_ca.crt
+./step-ca/public/lab-ca-certificates.deb
+./step-ca/public/lab-ca-certificates.apk
+./step-ca/public/lab-ca-certificates.pkg.tar.zst
+./step-ca/web/lab-proxmox-web-certificates.deb
 ```
 
 ## PBS data

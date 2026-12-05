@@ -19,47 +19,60 @@ the outside network unless you add local DNS or `/etc/hosts` entries.
 
 ## Host access
 
-The Compose port mappings publish on all host interfaces. For browser access,
-use distinct loopback addresses:
-
-| Service | URL |
-|---|---|
-| pve1 | `https://127.0.0.2:10180` |
-| pve2 | `https://127.0.0.3:10280` |
-| pve3 | `https://127.0.0.4:10380` |
-| pbs | `https://127.0.0.5:10480` |
-| step-ca | `https://127.0.0.1:9000` |
-
-Do not use `https://localhost:...` for all PVE nodes. Browser cookies ignore
-ports, so the authentication cookie from one node is sent to the others and the
-sessions interfere.
-
-Alternatives:
-
-- `https://pve1.localhost:10180`, `https://pve2.localhost:10280`,
-  `https://pve3.localhost:10380` — modern browsers resolve `*.localhost`.
-- Use a separate browser profile per node.
-- Add optional `/etc/hosts` entries and use the FQDNs.
-
-Browser certificate warnings remain until the host trusts the lab CA. Install
-the local CA package and run `/opt/lab-ca/install-browser-ca`; see
-[ca.md](ca.md).
-
-Optional `/etc/hosts`:
+Add these names to `/etc/hosts` on the host:
 
 ```text
 127.0.0.2 pve1.lab.home.arpa
 127.0.0.3 pve2.lab.home.arpa
 127.0.0.4 pve3.lab.home.arpa
 127.0.0.5 pbs.lab.home.arpa
+127.0.0.6 jump.lab.home.arpa
 ```
 
-| Service | With `/etc/hosts` | Without `/etc/hosts` |
-|---|---|---|
-| pve1 | [https://pve1.lab.home.arpa:10180](https://pve1.lab.home.arpa:10180) | [https://127.0.0.2:10180](https://127.0.0.2:10180) |
-| pve2 | [https://pve2.lab.home.arpa:10280](https://pve2.lab.home.arpa:10280) | [https://127.0.0.3:10280](https://127.0.0.3:10280) |
-| pve3 | [https://pve3.lab.home.arpa:10380](https://pve3.lab.home.arpa:10380) | [https://127.0.0.4:10380](https://127.0.0.4:10380) |
-| pbs | [https://pbs.lab.home.arpa:10480](https://pbs.lab.home.arpa:10480) | [https://127.0.0.5:10480](https://127.0.0.5:10480) |
+| Service | URL |
+|---|---|
+| pve1 | `https://pve1.lab.home.arpa:8006` |
+| pve2 | `https://pve2.lab.home.arpa:8006` |
+| pve3 | `https://pve3.lab.home.arpa:8006` |
+| pbs | `https://pbs.lab.home.arpa:8007` |
+| step-ca | `https://127.0.0.1:9000` |
+
+The names above use `LAB_DOMAIN` (default `lab.home.arpa`). If you change
+`LAB_DOMAIN` in `.env`, update the `/etc/hosts` entries to match (for example
+`pve1.lab.example.com`); the loopback addresses stay the same. The wildcard
+certificate is issued for `*.${LAB_DOMAIN}`, so run `make certs` after changing
+it.
+
+The same names work inside the lab, where Docker DNS resolves them. Web ports
+are identical inside and outside. SSH is `22` inside and `2222` from the host,
+because the host's own sshd owns `22`. Two nodes never share a hostname, so
+browser cookies (which ignore ports) do not collide.
+
+The published ports bind to the loopback aliases above. Override them with
+`PVE1_BIND_IP`, `PVE2_BIND_IP`, `PVE3_BIND_IP`, `PBS_BIND_IP`, and
+`JUMPHOST_BIND_IP`; set one to `0.0.0.0` to expose that service on all host
+interfaces. Multiple PVE nodes cannot share `0.0.0.0:8006` or `0.0.0.0:2222`, so LAN
+exposure requires distinct `*_HTTPS_PORT` and `*_SSH_PORT` values for `pve2`,
+`pve3`, and `pbs`.
+
+PVE and PBS SSH is published on `2222` per loopback alias:
+
+```bash
+ssh -p 2222 root@pve1.lab.home.arpa
+ssh -p 2222 root@pbs.lab.home.arpa
+```
+
+The jumphost is the gateway to VMs on `vmbr1`:
+
+```bash
+ssh -J jump@jump.lab.home.arpa:2222 root@vm-name.lab.home.arpa
+```
+
+The CA stays on `127.0.0.1:9000`; its name resolves inside Docker only.
+
+Browser certificate warnings remain until the host trusts the lab CA. Install
+the local CA package and run `/opt/lab-ca/install-browser-ca`; see
+[ca.md](ca.md).
 
 ## vmbr1
 
@@ -92,6 +105,9 @@ updates the PVE UI network stanza after boot.
 ## DHCP and DNS
 
 `vmbr1` runs an IP-only DHCP server (`dnsmasq`) for `10.50.0.100–199`.
+The range is `VMBR1_DHCP_RANGE` (default
+`10.50.0.100,10.50.0.199,255.255.255.0,12h`); change it together with
+`VMBR1_SUBNET`.
 
 - DHCP options 3 and 6 are suppressed: no default route and no DNS server are
   advertised, so VMs keep the gateway and DNS they get from `vmbr0`.

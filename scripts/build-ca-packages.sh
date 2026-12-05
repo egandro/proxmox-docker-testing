@@ -5,7 +5,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
 cert="step-ca/certs/root_ca.crt"
-out="step-ca/certs"
+out="step-ca/public"
 version="1.0.0"
 apk_version="1.0.0-r0"
 
@@ -17,6 +17,10 @@ for i in $(seq 1 60); do
   fi
   sleep 2
 done
+
+mkdir -p "$out"
+cp "$cert" "$out/root_ca.crt"
+chmod 0644 "$out/root_ca.crt"
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -37,7 +41,7 @@ Version: $version
 Section: misc
 Priority: optional
 Architecture: all
-Depends: ca-certificates, libnss3-tools
+Depends: ca-certificates
 Maintainer: Harald Fielker <harald.fielker@gmail.com>
 Description: Lab root CA certificate and browser trust helpers
 EOF
@@ -81,7 +85,7 @@ docker run --rm \
       --info url:https://github.com/egandro/proxmox-docker-testing \
       --info license:MIT \
       --info arch:x86_64 \
-      --info depends:"ca-certificates nss-tools" \
+      --info depends:"ca-certificates" \
       --files /pkg \
       --script post-install:/assets/apk-post-install \
       --script post-deinstall:/assets/apk-post-deinstall \

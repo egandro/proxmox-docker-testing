@@ -52,5 +52,4 @@ api_host: $host
 api_user: $user
 api_token_id: $token
 api_token_secret: $secret
-validate_certs: false
 EOF

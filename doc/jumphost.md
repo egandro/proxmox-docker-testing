@@ -7,6 +7,7 @@ Docker network and on `vmbr1`.
 - `vmbr1`: `10.50.0.20` (outside the DHCP range)
 - SSH from the host: `ssh -p 2222 jump@jump.lab.home.arpa`
 - User: `JUMPHOST_USER` (default `jump`)
+- Container user: `PUID`/`PGID` (default `1000:1000`)
 - SSH port: `JUMPHOST_SSH_PORT` (default `2222`)
 - vmbr1 address: `JUMPHOST_VMBR1_IP` (default `10.50.0.20`)
 - Config: `./storage/jumphost`

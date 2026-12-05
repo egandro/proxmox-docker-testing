@@ -113,7 +113,7 @@ all() {
 }
 
 host() {
-  local root name ip spec
+  local root name ip upper var
 
   root="$(cd "$script_dir/.." && pwd)"
   cd "$root"
@@ -126,13 +126,20 @@ host() {
   fi
 
   : "${VMBR1_PREFIX:=24}"
+  : "${PVE_NODES:=pve1 pve2 pve3}"
   : "${PVE1_VMBR1_IP:=10.50.0.11}"
   : "${PVE2_VMBR1_IP:=10.50.0.12}"
   : "${PVE3_VMBR1_IP:=10.50.0.13}"
 
-  for spec in "pve1 ${PVE1_VMBR1_IP}" "pve2 ${PVE2_VMBR1_IP}" "pve3 ${PVE3_VMBR1_IP}"; do
-    name="${spec%% *}"
-    ip="${spec#* }"
+  for name in $PVE_NODES; do
+    upper="$(printf '%s' "$name" | tr '[:lower:]' '[:upper:]')"
+    var="${upper}_VMBR1_IP"
+    ip="${!var:-}"
+
+    if [ -z "$ip" ]; then
+      echo "Missing ${var} for ${name}." >&2
+      exit 1
+    fi
 
     until grep -q true < <(docker inspect -f '{{.State.Running}}' "$name" 2>/dev/null); do
       sleep 1

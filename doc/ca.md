@@ -40,7 +40,8 @@ The packages install the root CA and the browser helper scripts:
 - Alpine hosts/VMs: installed with `apk`
 - Arch host: installed with `pacman`
 - The jumphost and dnsmasq do not install the CA
-- Package dependencies: `ca-certificates` plus `libnss3-tools` / `nss-tools` / `nss`
+- Package dependency: `ca-certificates`. `install-browser-ca` installs
+  `libnss3-tools` / `nss-tools` / `nss` when `certutil` is missing.
 
 `./scripts/docker-deploy-ca.sh` runs on the host:
 

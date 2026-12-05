@@ -105,6 +105,9 @@ updates the PVE UI network stanza after boot.
 ## DHCP and DNS
 
 `vmbr1` runs an IP-only DHCP server (`dnsmasq`) for `10.50.0.100–199`.
+The range is `VMBR1_DHCP_RANGE` (default
+`10.50.0.100,10.50.0.199,255.255.255.0,12h`); change it together with
+`VMBR1_SUBNET`.
 
 - DHCP options 3 and 6 are suppressed: no default route and no DNS server are
   advertised, so VMs keep the gateway and DNS they get from `vmbr0`.

@@ -41,7 +41,7 @@ Version: $version
 Section: misc
 Priority: optional
 Architecture: all
-Depends: ca-certificates, libnss3-tools
+Depends: ca-certificates
 Maintainer: Harald Fielker <harald.fielker@gmail.com>
 Description: Lab root CA certificate and browser trust helpers
 EOF
@@ -85,7 +85,7 @@ docker run --rm \
       --info url:https://github.com/egandro/proxmox-docker-testing \
       --info license:MIT \
       --info arch:x86_64 \
-      --info depends:"ca-certificates nss-tools" \
+      --info depends:"ca-certificates" \
       --files /pkg \
       --script post-install:/assets/apk-post-install \
       --script post-deinstall:/assets/apk-post-deinstall \

@@ -4,10 +4,12 @@ set -Eeuo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
-set -a
-# shellcheck disable=SC1091
-. ./.env
-set +a
+if [ -f ./.env ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . ./.env
+  set +a
+fi
 
 enabled() {
   case "${1:-}" in

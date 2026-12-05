@@ -4,12 +4,14 @@ set -Eeuo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
-set -a
-# shellcheck disable=SC1091
-. ./.env
-set +a
+if [ -f ./.env ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . ./.env
+  set +a
+fi
 
-: "${LAB_DOMAIN:?LAB_DOMAIN missing in .env}"
+LAB_DOMAIN="${LAB_DOMAIN:-lab.home.arpa}"
 
 stepca_port="${STEPCA_PORT:-9000}"
 ca_url="https://ca.${LAB_DOMAIN}:${stepca_port}"

@@ -2,7 +2,7 @@ name: pve-cluster
 
 services:
   pve1:
-    hostname: pve1.${LAB_DOMAIN}
+    hostname: pve1.${LAB_DOMAIN:-lab.home.arpa}
     image: dockurr/proxmox:latest
     container_name: pve1
     dns_search:
@@ -13,7 +13,7 @@ services:
     networks:
       default:
         aliases:
-          - pve1.${LAB_DOMAIN}
+          - pve1.${LAB_DOMAIN:-lab.home.arpa}
       vmbr1:
         ipv4_address: ${PVE1_VMBR1_IP:-10.50.0.11}
     post_start:
@@ -42,7 +42,7 @@ services:
     stop_grace_period: 2m
 
   pve2:
-    hostname: pve2.${LAB_DOMAIN}
+    hostname: pve2.${LAB_DOMAIN:-lab.home.arpa}
     image: dockurr/proxmox:latest
     container_name: pve2
     dns_search:
@@ -53,7 +53,7 @@ services:
     networks:
       default:
         aliases:
-          - pve2.${LAB_DOMAIN}
+          - pve2.${LAB_DOMAIN:-lab.home.arpa}
       vmbr1:
         ipv4_address: ${PVE2_VMBR1_IP:-10.50.0.12}
     post_start:
@@ -82,7 +82,7 @@ services:
     stop_grace_period: 2m
 
   pve3:
-    hostname: pve3.${LAB_DOMAIN}
+    hostname: pve3.${LAB_DOMAIN:-lab.home.arpa}
     image: dockurr/proxmox:latest
     container_name: pve3
     dns_search:
@@ -93,7 +93,7 @@ services:
     networks:
       default:
         aliases:
-          - pve3.${LAB_DOMAIN}
+          - pve3.${LAB_DOMAIN:-lab.home.arpa}
       vmbr1:
         ipv4_address: ${PVE3_VMBR1_IP:-10.50.0.13}
     post_start:
@@ -122,7 +122,7 @@ services:
     stop_grace_period: 2m
 
   pbs:
-    hostname: pbs.${LAB_DOMAIN}
+    hostname: pbs.${LAB_DOMAIN:-lab.home.arpa}
     image: dockurr/proxmox-backup:latest
     container_name: pbs
     dns_search:
@@ -133,7 +133,7 @@ services:
     networks:
       default:
         aliases:
-          - pbs.${LAB_DOMAIN}
+          - pbs.${LAB_DOMAIN:-lab.home.arpa}
     post_start:
       - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
     environment:
@@ -160,12 +160,12 @@ services:
     stop_grace_period: 2m
 
   jumphost:
-    hostname: jump.${LAB_DOMAIN}
+    hostname: jump.${LAB_DOMAIN:-lab.home.arpa}
     build: ./jumphost
     image: pve-cluster-jumphost:latest
     container_name: jumphost
     dns_search:
-      - "${LAB_DOMAIN}"
+      - "${LAB_DOMAIN:-lab.home.arpa}"
     dns_opt:
       - ndots:1
     dns:
@@ -183,7 +183,7 @@ services:
     networks:
       default:
         aliases:
-          - jump.${LAB_DOMAIN}
+          - jump.${LAB_DOMAIN:-lab.home.arpa}
       vmbr1:
         ipv4_address: ${JUMPHOST_VMBR1_IP:-10.50.0.20}
     volumes:
@@ -197,7 +197,7 @@ services:
     restart: always
 
   dnsmasq:
-    hostname: dnsmasq.${LAB_DOMAIN}
+    hostname: dnsmasq.${LAB_DOMAIN:-lab.home.arpa}
     image: dockurr/dnsmasq:latest
     container_name: dnsmasq
     dns_search:
@@ -212,7 +212,7 @@ services:
       - --log-facility=-
       - --no-resolv
       - --listen-address=${VMBR1_DNSMASQ_IP:-10.50.0.10}
-      - --domain=${LAB_DOMAIN}
+      - --domain=${LAB_DOMAIN:-lab.home.arpa}
       - --server=${DNS_UPSTREAM:-127.0.0.11}
     depends_on:
       step-ca:
@@ -225,7 +225,7 @@ services:
       vmbr1:
         ipv4_address: ${VMBR1_DNSMASQ_IP:-10.50.0.10}
         aliases:
-          - dnsmasq.${LAB_DOMAIN}
+          - dnsmasq.${LAB_DOMAIN:-lab.home.arpa}
     post_start:
       - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
     volumes:
@@ -236,21 +236,21 @@ services:
     restart: always
 
   step-ca:
-    hostname: ca.${LAB_DOMAIN}
+    hostname: ca.${LAB_DOMAIN:-lab.home.arpa}
     image: smallstep/step-ca:latest
     container_name: step-ca
     dns_search:
       - .
     environment:
       DOCKER_STEPCA_INIT_NAME: "Lab CA"
-      DOCKER_STEPCA_INIT_DNS_NAMES: "ca.${LAB_DOMAIN},step-ca,localhost,127.0.0.1"
+      DOCKER_STEPCA_INIT_DNS_NAMES: "ca.${LAB_DOMAIN:-lab.home.arpa},step-ca,localhost,127.0.0.1"
       DOCKER_STEPCA_INIT_PASSWORD: "${STEPCA_PASSWORD:-changeme}"
       DOCKER_STEPCA_INIT_PROVISIONER_NAME: "admin"
       DOCKER_STEPCA_INIT_ADDRESS: ":9000"
     networks:
       default:
         aliases:
-          - ca.${LAB_DOMAIN}
+          - ca.${LAB_DOMAIN:-lab.home.arpa}
     ports:
       - "127.0.0.1:${STEPCA_PORT:-9000}:9000"
     volumes:

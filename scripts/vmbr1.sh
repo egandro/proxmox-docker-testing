@@ -118,10 +118,12 @@ host() {
   root="$(cd "$script_dir/.." && pwd)"
   cd "$root"
 
-  set -a
-  # shellcheck disable=SC1091
-  . ./.env
-  set +a
+  if [ -f ./.env ]; then
+    set -a
+    # shellcheck disable=SC1091
+    . ./.env
+    set +a
+  fi
 
   : "${VMBR1_PREFIX:=24}"
   : "${PVE1_VMBR1_IP:=10.50.0.11}"

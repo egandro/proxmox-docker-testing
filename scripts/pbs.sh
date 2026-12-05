@@ -4,10 +4,12 @@ set -Eeuo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
-set -a
-# shellcheck disable=SC1091
-. ./.env
-set +a
+if [ -f ./.env ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . ./.env
+  set +a
+fi
 
 enabled() {
   case "${1:-}" in
@@ -21,15 +23,15 @@ if ! enabled "${PBS_STORAGE:-false}"; then
   exit 0
 fi
 
-: "${LAB_DOMAIN:?LAB_DOMAIN is missing}"
-: "${ROOT_PASSWORD:?ROOT_PASSWORD is missing}"
+LAB_DOMAIN="${LAB_DOMAIN:-lab.home.arpa}"
+root_password="${ROOT_PASSWORD:-root}"
 
 pbs_node="${PBS_NODE:-pbs}"
 pve_nodes="${PVE_NODES:-pve1 pve2 pve3}"
 pbs_store="${PBS_STORAGE_ID:-pbs}"
 pbs_datastore="${PBS_DATASTORE:-data}"
 pbs_username="${PBS_USERNAME:-root@pam}"
-pbs_password="${PBS_PASSWORD:-$ROOT_PASSWORD}"
+pbs_password="${PBS_PASSWORD:-$root_password}"
 
 for i in $(seq 1 60); do
   if [ "$(docker inspect -f '{{.State.Health.Status}}' "$pbs_node" 2>/dev/null || true)" = "healthy" ]; then
@@ -74,7 +76,7 @@ for node in $nodes; do
   echo "==> $node"
   docker exec \
     -e "LAB_DOMAIN=$LAB_DOMAIN" \
-    -e "ROOT_PASSWORD=$ROOT_PASSWORD" \
+    -e "ROOT_PASSWORD=$root_password" \
     -e "PBS_STORAGE_ID=$pbs_store" \
     -e "PBS_DATASTORE=$pbs_datastore" \
     -e "PBS_USERNAME=$pbs_username" \

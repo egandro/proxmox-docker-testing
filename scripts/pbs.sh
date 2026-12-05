@@ -24,7 +24,7 @@ if ! enabled "${PBS_STORAGE:-true}"; then
 fi
 
 LAB_DOMAIN="${LAB_DOMAIN:-lab.home.arpa}"
-root_password="${ROOT_PASSWORD:-root}"
+root_password="${ROOT_PASSWORD:?ROOT_PASSWORD is missing}"
 
 pbs_node="${PBS_NODE:-pbs}"
 pve_nodes="${PVE_NODES:-pve1 pve2 pve3}"

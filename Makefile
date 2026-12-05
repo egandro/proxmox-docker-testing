@@ -1,4 +1,4 @@
-.PHONY: pbs-guard start prepare stop clean mrproper ps logs network cluster shared certs pbs images ca-packages renew
+.PHONY: enforce-password pbs-guard start prepare stop clean mrproper ps logs network cluster shared certs pbs images ca-packages renew
 
 up: start network cluster shared certs pbs
 
@@ -8,7 +8,13 @@ start: ca-packages
 stop:
 	docker compose down
 
-prepare: pbs-guard
+# Ensure .env exists and its password values are not empty or placeholders.
+# Missing or placeholder values are replaced with generated 128-bit passwords.
+# Existing non-placeholder values are left untouched.
+enforce-password:
+	@./scripts/enforce-password.sh
+
+prepare: enforce-password pbs-guard
 	@docker run --rm --user 0:0 \
 		-v "$(CURDIR)/step-ca:/step-ca" \
 		--entrypoint /bin/bash smallstep/step-ca:latest \
@@ -37,7 +43,7 @@ shared:
 certs:
 	./scripts/certs.sh
 
-pbs:
+pbs: enforce-password
 	./scripts/pbs.sh
 
 images:

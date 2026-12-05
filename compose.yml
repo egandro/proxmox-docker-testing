@@ -34,7 +34,7 @@ services:
       - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
       - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE1_VMBR1_IP:-10.50.0.11}/${VMBR1_PREFIX:-24}
     environment:
-      PASSWORD: "${ROOT_PASSWORD:-root}"
+      PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
     ports:
       - "${PVE1_BIND_IP:-127.0.0.2}:${PVE1_HTTPS_PORT:-8006}:8006"
@@ -69,7 +69,7 @@ services:
       - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
       - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE2_VMBR1_IP:-10.50.0.12}/${VMBR1_PREFIX:-24}
     environment:
-      PASSWORD: "${ROOT_PASSWORD:-root}"
+      PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
     ports:
       - "${PVE2_BIND_IP:-127.0.0.3}:${PVE2_HTTPS_PORT:-8006}:8006"
@@ -104,7 +104,7 @@ services:
       - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
       - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE3_VMBR1_IP:-10.50.0.13}/${VMBR1_PREFIX:-24}
     environment:
-      PASSWORD: "${ROOT_PASSWORD:-root}"
+      PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
     ports:
       - "${PVE3_BIND_IP:-127.0.0.4}:${PVE3_HTTPS_PORT:-8006}:8006"
@@ -137,7 +137,7 @@ services:
       - command: /bin/bash /usr/local/bin/scripts/import-ca.sh
     environment:
       TZ: "UTC"
-      PASSWORD: "${ROOT_PASSWORD:-root}"
+      PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
     ports:
       - "${PBS_BIND_IP:-127.0.0.5}:${PBS_HTTPS_PORT:-8007}:8007"
@@ -233,7 +233,7 @@ services:
     environment:
       DOCKER_STEPCA_INIT_NAME: "Lab CA"
       DOCKER_STEPCA_INIT_DNS_NAMES: "ca.${LAB_DOMAIN:-lab.home.arpa},step-ca,localhost,127.0.0.1"
-      DOCKER_STEPCA_INIT_PASSWORD: "${STEPCA_PASSWORD:-changeme}"
+      DOCKER_STEPCA_INIT_PASSWORD: "${STEPCA_PASSWORD:?set STEPCA_PASSWORD in .env}"
       DOCKER_STEPCA_INIT_PROVISIONER_NAME: "admin"
       DOCKER_STEPCA_INIT_ADDRESS: ":9000"
     networks:

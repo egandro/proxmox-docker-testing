@@ -16,9 +16,10 @@ local `step-ca`.
 
 ```bash
 make images
-cp env.example .env   # optional
 make up
 ```
+
+`make up` enforces `.env` and generates strong passwords when missing.
 
 `make up` runs `start`, `network`, `cluster`, `shared`, `certs`, and `pbs`.
 
@@ -76,8 +77,8 @@ CLUSTER_MODE=false
 PBS_STORAGE=false
 ```
 
-Other defaults (domain, passwords, ports, SSH key, node addresses) are in
-`env.example`. Copy it to `.env` to override them:
+Other settings (domain, ports, SSH key, node addresses) are in `env.example`.
+Copy it to `.env` and set the required passwords:
 
 ```bash
 cp env.example .env

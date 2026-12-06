@@ -2,15 +2,35 @@
 set -Eeuo pipefail
 
 node="${1:-}"
+mode="${2:-ansible}"
 if [ -z "$node" ]; then
-  echo "Usage: $0 <pve-node>" >&2
+  echo "Usage: $0 <pve-node> [ansible|grafana]" >&2
   exit 1
 fi
 
-user="${PVE_USER:-ansible@pve}"
-token="${TOKEN_ID:-ansible}"
-role="${ROLE:-Administrator}"
-comment="${COMMENT:-Ansible}"
+case "$mode" in
+  ansible)
+    default_user="ansible@pve"
+    default_token="ansible"
+    default_role="Administrator"
+    default_comment="Ansible"
+    ;;
+  grafana|monitoring)
+    default_user="prometheus@pve"
+    default_token="grafana"
+    default_role="PVEAuditor"
+    default_comment="Grafana PVE exporter"
+    ;;
+  *)
+    echo "Usage: $0 <pve-node> [ansible|grafana]" >&2
+    exit 1
+    ;;
+esac
+
+user="${PVE_USER:-$default_user}"
+token="${TOKEN_ID:-$default_token}"
+role="${ROLE:-$default_role}"
+comment="${COMMENT:-$default_comment}"
 
 if ! docker inspect "$node" >/dev/null 2>&1; then
   echo "Container not found: $node" >&2

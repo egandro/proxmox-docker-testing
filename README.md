@@ -113,6 +113,7 @@ cp env.example .env
 | `make certs` | Issue and install the wildcard certificate |
 | `make renew` | Renew the wildcard certificate |
 | `make ca-packages` | Rebuild the CA `.deb` and `.apk` packages |
+| `make grafana-token` | Create/refresh the read-only PVE token for Grafana |
 | `make pbs` | Assign PBS storage |
 | `make pdm` | Register PDM with the PVE cluster/PBS |
 | `sudo make clean` | Remove `./storage`, `./shared/images`, and `./shared/import` |
@@ -131,3 +132,4 @@ cp env.example .env
 - [Jump host](doc/jumphost.md)
 - [SSH keys](doc/ssh.md)
 - [Ansible token](doc/ansible.md)
+- [Grafana / Prometheus PVE token](doc/grafana.md)

@@ -1,4 +1,4 @@
-.PHONY: enforce-password pbs-guard start deploy-ca prepare stop clean mrproper ps logs check network cluster shared certs pbs pdm images ca-packages renew
+.PHONY: enforce-password pbs-guard start deploy-ca prepare stop clean mrproper ps logs check network cluster shared certs pbs pdm images ca-packages renew grafana-token
 
 up: deploy-ca network cluster shared certs pbs pdm
 
@@ -65,6 +65,10 @@ images:
 	$(MAKE) -f Makefile.images build-pve build-pbs build-pdm
 
 renew: certs
+
+# Create/refresh the read-only PVE token used by prometheus-pve-exporter.
+grafana-token:
+	./scripts/create-token.sh pve1 grafana
 
 # use: sudo make clean
 clean:

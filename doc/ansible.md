@@ -43,7 +43,7 @@ There are two ways to reach an internal VM from the host.
 VM exclusive to `pve1`) is local to that PVE container. SSH to the node first:
 
 ```bash
-ssh -p 2222 root@pve1.lab.home.arpa
+ssh root@pve1.lab.home.arpa
 ssh root@<vm-ip>
 ```
 

@@ -1,5 +1,48 @@
 # Network and vmbr1
 
+## Overview
+
+1. Your workstation has an IP, for example `192.168.1.10`.
+2. Docker Compose creates the internal service network for `pve1`, `pve2`,
+   `pve3`, `dnsmasq`, `pbs`, `pdm`, `jumphost`, and `step-ca`.
+3. `pve1`, `pve2`, and `pve3` create `vmbr0` for NATed, isolated VMs. This is a
+   feature of the PVE Docker image.
+4. `vmbr1` is the `10.50.0.0/24` shared overlay across all PVE hosts. VMs can be
+   created with a `vmbr1` NIC; DHCP serves `.100-.199` but injects no gateway.
+   dnsmasq serves DNS, so the jumphost can resolve every `vmbr1` VM by name.
+5. `vmbr1` is routed to your workstation, so your workstation can reach it.
+
+```text
+your workstation 192.168.1.10
+  |
+  | 10.50.0.0/24 routed
+  v
+docker compose
+  |
+  +-- internal service network + DNS (not routed):
+        pve1  pve2  pve3  dnsmasq  pbs  pdm  jumphost  step-ca
+  |
+  +-- pve1/2/3 create vmbr0 (NAT, isolated):
+  |     pve1 +-- VMs   not reachable from your workstation
+  |     pve2 +-- VMs   not reachable from your workstation
+  |     pve3 +-- VMs   not reachable from your workstation
+  |
+  +-- vmbr1 (shared overlay across pve1/2/3)  <-- routed to your workstation
+        pve1 .11  pve2 .12  pve3 .13  pbs .14  pdm .15
+        dnsmasq .10  jumphost .20
+        VMs with a vmbr1 NIC: .100-.199 (DHCP; no gateway injected)
+        dnsmasq serves DNS; jumphost resolves every vmbr1 VM by name
+```
+
+You can ping the `10.50.0.x` hosts from your workstation. By intention, we use
+the Docker internal network and expose the services on `127.0.0.x` ports.
+Different loopback IPs (`127.0.0.2`, `127.0.0.3`, ...) let every service keep
+the default port, for example `8006`.
+
+You can set the bind address to `0.0.0.0` to make `pve1`, `pve2`, `pve3`, `pbs`,
+`pdm`, and `jumphost` available from outside your workstation, but then every
+service needs its own port. We do not recommend it.
+
 ## Docker names
 
 Inside Docker, services use these FQDNs:
@@ -20,15 +63,16 @@ the outside network unless you add local DNS or `/etc/hosts` entries.
 
 ## Host access
 
-Add these names to `/etc/hosts` on the host:
+The lab names resolve to the `vmbr1` management addresses. Add these to
+`/etc/hosts` on every client that can route `10.50.0.0/24`:
 
 ```text
-127.0.0.2 pve1.lab.home.arpa
-127.0.0.3 pve2.lab.home.arpa
-127.0.0.4 pve3.lab.home.arpa
-127.0.0.5 pbs.lab.home.arpa
-127.0.0.6 jump.lab.home.arpa
-127.0.0.7 pdm.lab.home.arpa
+10.50.0.11 pve1.lab.home.arpa
+10.50.0.12 pve2.lab.home.arpa
+10.50.0.13 pve3.lab.home.arpa
+10.50.0.14 pbs.lab.home.arpa
+10.50.0.15 pdm.lab.home.arpa
+10.50.0.20 jump.lab.home.arpa
 ```
 
 | Service | URL |
@@ -40,30 +84,18 @@ Add these names to `/etc/hosts` on the host:
 | pdm | `https://pdm.lab.home.arpa:8443` |
 | step-ca | `https://127.0.0.1:9000` |
 
-The names above use `LAB_DOMAIN` (default `lab.home.arpa`). If you change
-`LAB_DOMAIN` in `.env`, update the `/etc/hosts` entries to match (for example
-`pve1.lab.example.com`); the loopback addresses stay the same. The wildcard
-certificate is issued for `*.${LAB_DOMAIN}`, so run `make certs` after changing
-it.
+The addresses come from `PVE1_VMBR1_IP`, `PVE2_VMBR1_IP`, `PVE3_VMBR1_IP`,
+`PBS_VMBR1_IP`, `PDM_VMBR1_IP`, and `JUMPHOST_VMBR1_IP`. The services listen on
+all interfaces, so this path does not use host port publishing.
 
-The same names work inside the lab, where Docker DNS resolves them. Web ports
-are identical inside and outside. SSH is `22` inside and `2222` from the host,
-because the host's own sshd owns `22`. Two nodes never share a hostname, so
-browser cookies (which ignore ports) do not collide.
-
-The published ports bind to the loopback aliases above. Override them with
-`PVE1_BIND_IP`, `PVE2_BIND_IP`, `PVE3_BIND_IP`, `PBS_BIND_IP`, `PDM_BIND_IP`,
-and `JUMPHOST_BIND_IP`; set one to `0.0.0.0` to expose that service on all host
-interfaces. Multiple PVE nodes cannot share `0.0.0.0:8006` or `0.0.0.0:2222`, so LAN
-exposure requires distinct `*_HTTPS_PORT` and `*_SSH_PORT` values for `pve2`,
-`pve3`, `pbs`, and `pdm`.
-
-PVE, PBS, and PDM SSH is published on `2222` per loopback alias:
+SSH goes to the container's sshd on `22` for PVE, PBS, and PDM. The jumphost
+listens on `2222`:
 
 ```bash
-ssh -p 2222 root@pve1.lab.home.arpa
-ssh -p 2222 root@pbs.lab.home.arpa
-ssh -p 2222 root@pdm.lab.home.arpa
+ssh root@pve1.lab.home.arpa
+ssh root@pbs.lab.home.arpa
+ssh root@pdm.lab.home.arpa
+ssh -p 2222 jump@jump.lab.home.arpa
 ```
 
 The jumphost is the gateway to VMs on `vmbr1`:
@@ -71,6 +103,23 @@ The jumphost is the gateway to VMs on `vmbr1`:
 ```bash
 ssh -J jump@jump.lab.home.arpa:2222 root@vm-name.lab.home.arpa
 ```
+
+The names above use `LAB_DOMAIN` (default `lab.home.arpa`). If you change
+`LAB_DOMAIN` in `.env`, update the `/etc/hosts` entries to match (for example
+`pve1.lab.example.com`); the addresses stay the same. The wildcard certificate
+is issued for `*.${LAB_DOMAIN}`, so run `make certs` after changing it.
+
+The same names work inside the lab, where Docker DNS resolves them to the
+default Docker network. Web ports are identical inside and outside. Two nodes
+never share a hostname, so browser cookies (which ignore ports) do not collide.
+
+The services are also published on the `127.0.0.x` loopback aliases for
+host-local access. Override the bindings with `PVE1_BIND_IP`, `PVE2_BIND_IP`,
+`PVE3_BIND_IP`, `PBS_BIND_IP`, `PDM_BIND_IP`, and `JUMPHOST_BIND_IP`; set one
+to `0.0.0.0` to expose that service on all host interfaces. Multiple PVE nodes
+cannot share `0.0.0.0:8006` or `0.0.0.0:2222`, so LAN exposure requires distinct
+`*_HTTPS_PORT` and `*_SSH_PORT` values for `pve2`, `pve3`, `pbs`, and `pdm`.
+The loopback and `vmbr1` paths are independent.
 
 The CA stays on `127.0.0.1:9000`; its name resolves inside Docker only.
 
@@ -80,28 +129,33 @@ the local CA package and run `/opt/lab-ca/install-browser-ca`; see
 
 ## vmbr1
 
-The PVE nodes share an isolated L2 segment on `vmbr1`:
+The PVE nodes, PBS, PDM, and the jumphost share an isolated L2 segment on
+`vmbr1`:
 
 | Node | vmbr1 |
 |---|---|
 | `pve1` | `10.50.0.11/24` |
 | `pve2` | `10.50.0.12/24` |
 | `pve3` | `10.50.0.13/24` |
+| `pbs` | `10.50.0.14/24` |
+| `pdm` | `10.50.0.15/24` |
 | `dnsmasq` | `10.50.0.10/24` |
 | `jumphost` | `10.50.0.20/24` |
 
 The subnet defaults to `10.50.0.0/24` (`VMBR1_SUBNET`). The addresses come from
-`PVE1_VMBR1_IP`, `PVE2_VMBR1_IP`, `PVE3_VMBR1_IP`, `VMBR1_DNSMASQ_IP`, and
-`JUMPHOST_VMBR1_IP`. They are defaults in `compose.yml`; the prefix comes from
-`VMBR1_PREFIX`.
+`PVE1_VMBR1_IP`, `PVE2_VMBR1_IP`, `PVE3_VMBR1_IP`, `PBS_VMBR1_IP`,
+`PDM_VMBR1_IP`, `VMBR1_DNSMASQ_IP`, and `JUMPHOST_VMBR1_IP`. They are defaults
+in `compose.yml`; the prefix comes from `VMBR1_PREFIX`.
 
-`post_start` recreates `vmbr1` immediately on every Compose start/restart, so:
+On the PVE nodes, `post_start` recreates the `vmbr1` bridge immediately on
+every Compose start/restart, so:
 
 ```bash
 docker compose stop pve2 && docker compose start pve2
 ```
 
-restores the bridge. A plain `docker restart pve2` bypasses `post_start`.
+restores the bridge. A plain `docker restart pve2` bypasses `post_start`. PBS
+and PDM use the Docker network directly and do not run `vmbr1.sh`.
 
 The CA root is imported before `vmbr1` is configured. `make network` also
 updates the PVE UI network stanza after boot.
@@ -147,3 +201,19 @@ search domain with `ndots:1`.
 
 VMs should be reached over their `10.50.0.x` management address. Docker DNS does
 not know about VM DHCP leases.
+
+## Kubernetes
+
+VMs on `vmbr1` can also run a Kubernetes cluster. With MetalLB, give the load
+balancer an address from `10.50.0.0/24` outside the DHCP range, for example
+`10.50.0.200`. MetalLB announces it on `vmbr1`, so your workstation can reach it
+like any other lab host.
+
+Add the exposed services to `/etc/hosts` on your workstation:
+
+```text
+10.50.0.200 gitlab.lab.home.arpa
+10.50.0.201 registry.lab.home.arpa
+```
+
+Keep the MetalLB range outside `VMBR1_DHCP_RANGE` (default `.100-.199`).

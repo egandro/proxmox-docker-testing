@@ -138,6 +138,8 @@ services:
       default:
         aliases:
           - pbs.${LAB_DOMAIN:-lab.home.arpa}
+      vmbr1:
+        ipv4_address: ${PBS_VMBR1_IP:-10.50.0.14}
     environment:
       TZ: "UTC"
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
@@ -173,6 +175,8 @@ services:
       default:
         aliases:
           - pdm.${LAB_DOMAIN:-lab.home.arpa}
+      vmbr1:
+        ipv4_address: ${PDM_VMBR1_IP:-10.50.0.15}
     volumes:
       - ./storage/pdm/config:/etc/proxmox-datacenter-manager
       - ./storage/pdm/data:/var/lib/proxmox-datacenter-manager

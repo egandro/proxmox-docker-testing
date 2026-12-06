@@ -1,5 +1,48 @@
 # Network and vmbr1
 
+## Overview
+
+1. Your workstation has an IP, for example `192.168.1.10`.
+2. Docker Compose creates the internal service network for `pve1`, `pve2`,
+   `pve3`, `dnsmasq`, `pbs`, `pdm`, `jumphost`, and `step-ca`.
+3. `pve1`, `pve2`, and `pve3` create `vmbr0` for NATed, isolated VMs. This is a
+   feature of the PVE Docker image.
+4. `vmbr1` is the `10.50.0.0/24` shared overlay across all PVE hosts. VMs can be
+   created with a `vmbr1` NIC; DHCP serves `.100-.199` but injects no gateway.
+   dnsmasq serves DNS, so the jumphost can resolve every `vmbr1` VM by name.
+5. `vmbr1` is routed to your workstation, so your workstation can reach it.
+
+```text
+your workstation 192.168.1.10
+  |
+  | 10.50.0.0/24 routed
+  v
+docker compose
+  |
+  +-- internal service network + DNS (not routed):
+        pve1  pve2  pve3  dnsmasq  pbs  pdm  jumphost  step-ca
+  |
+  +-- pve1/2/3 create vmbr0 (NAT, isolated):
+  |     pve1 +-- VMs   not reachable from your workstation
+  |     pve2 +-- VMs   not reachable from your workstation
+  |     pve3 +-- VMs   not reachable from your workstation
+  |
+  +-- vmbr1 (shared overlay across pve1/2/3)  <-- routed to your workstation
+        pve1 .11  pve2 .12  pve3 .13  pbs .14  pdm .15
+        dnsmasq .10  jumphost .20
+        VMs with a vmbr1 NIC: .100-.199 (DHCP; no gateway injected)
+        dnsmasq serves DNS; jumphost resolves every vmbr1 VM by name
+```
+
+You can ping the `10.50.0.x` hosts from your workstation. By intention, we use
+the Docker internal network and expose the services on `127.0.0.x` ports.
+Different loopback IPs (`127.0.0.2`, `127.0.0.3`, ...) let every service keep
+the default port, for example `8006`.
+
+You can set the bind address to `0.0.0.0` to make `pve1`, `pve2`, `pve3`, `pbs`,
+`pdm`, and `jumphost` available from outside your workstation, but then every
+service needs its own port. We do not recommend it.
+
 ## Docker names
 
 Inside Docker, services use these FQDNs:
@@ -70,22 +113,11 @@ The same names work inside the lab, where Docker DNS resolves them to the
 default Docker network. Web ports are identical inside and outside. Two nodes
 never share a hostname, so browser cookies (which ignore ports) do not collide.
 
-### Host-published fallback
-
-Compose also publishes the same web and SSH ports on the loopback aliases
-`127.0.0.2`–`127.0.0.7` for host-local access that does not use `vmbr1`. That
-path uses the alias directly, and SSH is `2222` because the host's own sshd owns
-`22`:
-
-```bash
-curl -k https://127.0.0.2:8006
-ssh -p 2222 root@127.0.0.2
-```
-
-Override the bindings with `PVE1_BIND_IP`, `PVE2_BIND_IP`, `PVE3_BIND_IP`,
-`PBS_BIND_IP`, `PDM_BIND_IP`, and `JUMPHOST_BIND_IP`; set one to `0.0.0.0` to
-expose that service on all host interfaces. Multiple PVE nodes cannot share
-`0.0.0.0:8006` or `0.0.0.0:2222`, so LAN exposure requires distinct
+The services are also published on the `127.0.0.x` loopback aliases for
+host-local access. Override the bindings with `PVE1_BIND_IP`, `PVE2_BIND_IP`,
+`PVE3_BIND_IP`, `PBS_BIND_IP`, `PDM_BIND_IP`, and `JUMPHOST_BIND_IP`; set one
+to `0.0.0.0` to expose that service on all host interfaces. Multiple PVE nodes
+cannot share `0.0.0.0:8006` or `0.0.0.0:2222`, so LAN exposure requires distinct
 `*_HTTPS_PORT` and `*_SSH_PORT` values for `pve2`, `pve3`, `pbs`, and `pdm`.
 The loopback and `vmbr1` paths are independent.
 
@@ -169,3 +201,19 @@ search domain with `ndots:1`.
 
 VMs should be reached over their `10.50.0.x` management address. Docker DNS does
 not know about VM DHCP leases.
+
+## Kubernetes
+
+VMs on `vmbr1` can also run a Kubernetes cluster. With MetalLB, give the load
+balancer an address from `10.50.0.0/24` outside the DHCP range, for example
+`10.50.0.200`. MetalLB announces it on `vmbr1`, so your workstation can reach it
+like any other lab host.
+
+Add the exposed services to `/etc/hosts` on your workstation:
+
+```text
+10.50.0.200 gitlab.lab.home.arpa
+10.50.0.201 registry.lab.home.arpa
+```
+
+Keep the MetalLB range outside `VMBR1_DHCP_RANGE` (default `.100-.199`).

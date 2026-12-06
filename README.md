@@ -26,6 +26,8 @@ make up
 
 ## Access
 
+For the network layout, see [network topology](doc/network.md#overview).
+
 Add the lab names to `/etc/hosts` once (on each client that can route
 `10.50.0.0/24`):
 
@@ -118,6 +120,7 @@ cp env.example .env
 
 ## Documentation
 
+- [Network topology](doc/network.md#overview)
 - [Network and vmbr1](doc/network.md)
 - [Cluster](doc/cluster.md)
 - [Storage](doc/storage.md)

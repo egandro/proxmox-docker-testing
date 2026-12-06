@@ -10,6 +10,7 @@ Inside Docker, services use these FQDNs:
 | pve2 | `pve2.lab.home.arpa` |
 | pve3 | `pve3.lab.home.arpa` |
 | pbs | `pbs.lab.home.arpa` |
+| pdm | `pdm.lab.home.arpa` |
 | dnsmasq | `dnsmasq.lab.home.arpa` |
 | step-ca | `ca.lab.home.arpa` |
 | jumphost | `jump.lab.home.arpa` |
@@ -27,6 +28,7 @@ Add these names to `/etc/hosts` on the host:
 127.0.0.4 pve3.lab.home.arpa
 127.0.0.5 pbs.lab.home.arpa
 127.0.0.6 jump.lab.home.arpa
+127.0.0.7 pdm.lab.home.arpa
 ```
 
 | Service | URL |
@@ -35,6 +37,7 @@ Add these names to `/etc/hosts` on the host:
 | pve2 | `https://pve2.lab.home.arpa:8006` |
 | pve3 | `https://pve3.lab.home.arpa:8006` |
 | pbs | `https://pbs.lab.home.arpa:8007` |
+| pdm | `https://pdm.lab.home.arpa:8443` |
 | step-ca | `https://127.0.0.1:9000` |
 
 The names above use `LAB_DOMAIN` (default `lab.home.arpa`). If you change
@@ -49,17 +52,18 @@ because the host's own sshd owns `22`. Two nodes never share a hostname, so
 browser cookies (which ignore ports) do not collide.
 
 The published ports bind to the loopback aliases above. Override them with
-`PVE1_BIND_IP`, `PVE2_BIND_IP`, `PVE3_BIND_IP`, `PBS_BIND_IP`, and
-`JUMPHOST_BIND_IP`; set one to `0.0.0.0` to expose that service on all host
+`PVE1_BIND_IP`, `PVE2_BIND_IP`, `PVE3_BIND_IP`, `PBS_BIND_IP`, `PDM_BIND_IP`,
+and `JUMPHOST_BIND_IP`; set one to `0.0.0.0` to expose that service on all host
 interfaces. Multiple PVE nodes cannot share `0.0.0.0:8006` or `0.0.0.0:2222`, so LAN
 exposure requires distinct `*_HTTPS_PORT` and `*_SSH_PORT` values for `pve2`,
-`pve3`, and `pbs`.
+`pve3`, `pbs`, and `pdm`.
 
-PVE and PBS SSH is published on `2222` per loopback alias:
+PVE, PBS, and PDM SSH is published on `2222` per loopback alias:
 
 ```bash
 ssh -p 2222 root@pve1.lab.home.arpa
 ssh -p 2222 root@pbs.lab.home.arpa
+ssh -p 2222 root@pdm.lab.home.arpa
 ```
 
 The jumphost is the gateway to VMs on `vmbr1`:

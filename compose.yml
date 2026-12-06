@@ -235,6 +235,7 @@ services:
       - --keep-in-foreground
       - --log-facility=-
       - --no-resolv
+      - --hostsdir=/etc/dnsmasq-hosts.d
       - --listen-address=${VMBR1_DNSMASQ_IP:-10.50.0.10}
       - --dhcp-range=${VMBR1_DHCP_RANGE:-10.50.0.100,10.50.0.199,255.255.255.0,12h}
       - --domain=${LAB_DOMAIN:-lab.home.arpa}
@@ -251,6 +252,7 @@ services:
     volumes:
       - ./dnsmasq/dnsmasq.conf:/etc/dnsmasq.conf:ro
       - ./dnsmasq/leases:/var/lib/dnsmasq
+      - ${DNSMASQ_HOSTS_DIR:-./dnsmasq/hosts.d}:/etc/dnsmasq-hosts.d:ro
     logging: *default-logging
     restart: always
 

@@ -3,4 +3,6 @@
 /shared/
 /step-ca/
 /dnsmasq/leases/
+/dnsmasq/hosts.d/*
+!/dnsmasq/hosts.d/.gitkeep
 authorized_keys

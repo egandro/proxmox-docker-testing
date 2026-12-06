@@ -122,6 +122,7 @@ cp env.example .env
 
 - [Network topology](doc/network.md#overview)
 - [Network and vmbr1](doc/network.md)
+- [Custom DNS records](doc/network.md#custom-dns-records)
 - [Cluster](doc/cluster.md)
 - [Storage](doc/storage.md)
 - [PBS](doc/pbs.md)

@@ -176,6 +176,29 @@ The range is `VMBR1_DHCP_RANGE` (default
 - `filter-AAAA` avoids IPv4-only lab lookups failing on AAAA `NXDOMAIN` in
   Alpine/musl clients.
 
+### Custom DNS records
+
+Static names can be added without touching Compose. Put `/etc/hosts`-style
+records in any file under `dnsmasq/hosts.d/`:
+
+```text
+# dnsmasq/hosts.d/extra.hosts
+10.50.0.30  talos-api.lab.home.arpa
+10.50.0.222 nginx.lab.home.arpa
+```
+
+The directory is optional and gitignored: an empty directory serves no extra
+records and dnsmasq starts normally. dnsmasq runs with
+`--hostsdir=/etc/dnsmasq-hosts.d`, so added or edited files are picked up live
+without a restart. The path is `DNSMASQ_HOSTS_DIR` (default
+`./dnsmasq/hosts.d`). Use `docker compose up -d dnsmasq` once after adding the
+mount; only `dnsmasq/dnsmasq.conf` changes need
+`docker compose restart dnsmasq`.
+
+Keep these addresses outside `VMBR1_DHCP_RANGE` (`.100-.199`). The examples
+above are static services such as a Talos API endpoint and an ingress or load
+balancer.
+
 Leases are persisted at:
 
 ```text

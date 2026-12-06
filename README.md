@@ -26,32 +26,34 @@ make up
 
 ## Access
 
-Add the lab names to `/etc/hosts` once:
+Add the lab names to `/etc/hosts` once (on each client that can route
+`10.50.0.0/24`):
 
 ```text
-127.0.0.2 pve1.lab.home.arpa
-127.0.0.3 pve2.lab.home.arpa
-127.0.0.4 pve3.lab.home.arpa
-127.0.0.5 pbs.lab.home.arpa
-127.0.0.6 jump.lab.home.arpa
-127.0.0.7 pdm.lab.home.arpa
+10.50.0.11 pve1.lab.home.arpa
+10.50.0.12 pve2.lab.home.arpa
+10.50.0.13 pve3.lab.home.arpa
+10.50.0.14 pbs.lab.home.arpa
+10.50.0.15 pdm.lab.home.arpa
+10.50.0.20 jump.lab.home.arpa
 ```
 
 | Service | Web | SSH |
 |---|---|---|
-| pve1 | `https://pve1.lab.home.arpa:8006` | `ssh -p 2222 root@pve1.lab.home.arpa` |
-| pve2 | `https://pve2.lab.home.arpa:8006` | `ssh -p 2222 root@pve2.lab.home.arpa` |
-| pve3 | `https://pve3.lab.home.arpa:8006` | `ssh -p 2222 root@pve3.lab.home.arpa` |
-| pbs | `https://pbs.lab.home.arpa:8007` | `ssh -p 2222 root@pbs.lab.home.arpa` |
-| pdm | `https://pdm.lab.home.arpa:8443` | `ssh -p 2222 root@pdm.lab.home.arpa` |
+| pve1 | `https://pve1.lab.home.arpa:8006` | `ssh root@pve1.lab.home.arpa` |
+| pve2 | `https://pve2.lab.home.arpa:8006` | `ssh root@pve2.lab.home.arpa` |
+| pve3 | `https://pve3.lab.home.arpa:8006` | `ssh root@pve3.lab.home.arpa` |
+| pbs | `https://pbs.lab.home.arpa:8007` | `ssh root@pbs.lab.home.arpa` |
+| pdm | `https://pdm.lab.home.arpa:8443` | `ssh root@pdm.lab.home.arpa` |
 | jumphost | — | `ssh -p 2222 jump@jump.lab.home.arpa` (VMs) |
 | step-ca | `https://127.0.0.1:9000` | — |
 
 The same names work inside the lab, where Docker DNS resolves them. Web ports
-are identical inside and outside; SSH is `22` inside and `2222` from the host,
-because the host's own sshd owns `22`. Distinct hostnames also keep browser
-cookies separate (cookies ignore ports). The jumphost is the gateway to VMs on
-`vmbr1`.
+are identical inside and outside; SSH is `22` for PVE, PBS, and PDM and `2222`
+for the jumphost. Compose also publishes the loopback aliases `127.0.0.2`–`127.0.0.7`
+as a host-local fallback; through that path SSH is `2222` because the host's own
+sshd owns `22`. Distinct hostnames also keep browser cookies separate (cookies
+ignore ports). The jumphost is the gateway to VMs on `vmbr1`.
 
 `lab.home.arpa` is Docker-internal and is not resolvable without the
 `/etc/hosts` block above. A local `step-ca` issues a wildcard certificate for

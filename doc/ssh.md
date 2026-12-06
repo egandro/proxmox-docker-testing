@@ -1,19 +1,27 @@
 # SSH keys
 
-## PVE, PBS, and jumphost access
+## PVE, PBS, PDM, and jumphost access
 
-PVE and PBS SSH is published on `2222`; the host's own sshd owns `22`. From the
-host:
+PVE, PBS, and PDM listen on `22`; the `/etc/hosts` entries point at their
+`vmbr1` addresses. From any client that can route `10.50.0.0/24`:
 
 ```bash
-ssh -p 2222 root@pve1.lab.home.arpa
-ssh -p 2222 root@pbs.lab.home.arpa
+ssh root@pve1.lab.home.arpa
+ssh root@pbs.lab.home.arpa
+ssh root@pdm.lab.home.arpa
 ```
 
-Inside the lab, nodes reach each other directly on port `22`:
-`ssh root@pve1.lab.home.arpa`.
+Inside the lab, nodes reach each other the same way.
 
-The jumphost is the gateway to VMs on `vmbr1`:
+The optional loopback fallback binds SSH to `127.0.0.2`–`127.0.0.7` on `2222`,
+because the host's own sshd owns `22`:
+
+```bash
+ssh -p 2222 root@127.0.0.2
+ssh -p 2222 root@127.0.0.5
+```
+
+The jumphost is the gateway to VMs on `vmbr1`; its sshd listens on `2222`:
 
 ```bash
 ssh -J jump@jump.lab.home.arpa:2222 root@vm-name.lab.home.arpa

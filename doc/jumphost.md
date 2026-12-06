@@ -5,7 +5,8 @@ Docker network and on `vmbr1`.
 
 - Container/FQDN: `jumphost` / `jump.lab.home.arpa`
 - `vmbr1`: `10.50.0.20` (outside the DHCP range)
-- SSH from the host: `ssh -p 2222 jump@jump.lab.home.arpa`
+- SSH: `ssh -p 2222 jump@jump.lab.home.arpa` (`10.50.0.20:2222`; the container
+  sshd listens on `2222`)
 - User: `JUMPHOST_USER` (default `jump`)
 - Container user: `PUID`/`PGID` (default `1000:1000`)
 - SSH port: `JUMPHOST_SSH_PORT` (default `2222`)
@@ -25,8 +26,8 @@ ssh -J jump@jump.lab.home.arpa:2222 root@vm-name.lab.home.arpa
 ```
 
 The jumphost resolves lab names through dnsmasq and reaches the
-`10.50.0.0/24` network. PVE and PBS are reached directly from the host on port
-`2222`; the jumphost is not their entry point.
+`10.50.0.0/24` network. PVE, PBS, and PDM are reached directly on port `22` (or
+the loopback fallback on `2222`); the jumphost is not their entry point.
 
 SSH from inside the jumphost to another machine requires a private key on the
 jumphost or SSH agent forwarding. `ProxyJump` uses the key from the machine

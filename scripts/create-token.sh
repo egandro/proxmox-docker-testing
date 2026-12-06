@@ -4,7 +4,7 @@ set -Eeuo pipefail
 node="${1:-}"
 mode="${2:-ansible}"
 if [ -z "$node" ]; then
-  echo "Usage: $0 <pve-node> [ansible|grafana]" >&2
+  echo "Usage: $0 <pve-node> [ansible|monitoring]" >&2
   exit 1
 fi
 
@@ -15,14 +15,14 @@ case "$mode" in
     default_role="Administrator"
     default_comment="Ansible"
     ;;
-  grafana|monitoring)
+  monitoring)
     default_user="prometheus@pve"
-    default_token="grafana"
+    default_token="proxmox-monitoring"
     default_role="PVEAuditor"
-    default_comment="Grafana PVE exporter"
+    default_comment="Proxmox monitoring (prometheus-pve-exporter)"
     ;;
   *)
-    echo "Usage: $0 <pve-node> [ansible|grafana]" >&2
+    echo "Usage: $0 <pve-node> [ansible|monitoring]" >&2
     exit 1
     ;;
 esac

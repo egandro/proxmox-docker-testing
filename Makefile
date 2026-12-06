@@ -1,6 +1,6 @@
-.PHONY: enforce-password pbs-guard start deploy-ca prepare stop clean mrproper ps logs check network cluster shared certs pbs images ca-packages renew
+.PHONY: enforce-password pbs-guard start deploy-ca prepare stop clean mrproper ps logs check network cluster shared certs pbs pdm images ca-packages renew
 
-up: deploy-ca network cluster shared certs pbs
+up: deploy-ca network cluster shared certs pbs pdm
 
 start: enforce-password
 	docker compose up -d
@@ -57,8 +57,12 @@ certs:
 pbs: enforce-password
 	./scripts/pbs.sh
 
+# Register Proxmox Datacenter Manager with PVE and PBS.
+pdm: deploy-ca
+	./scripts/pdm.sh
+
 images:
-	$(MAKE) -f Makefile.images build-pve build-pbs
+	$(MAKE) -f Makefile.images build-pve build-pbs build-pdm
 
 renew: certs
 

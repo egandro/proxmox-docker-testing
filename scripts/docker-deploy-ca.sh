@@ -25,6 +25,11 @@ public="step-ca/public"
 web="step-ca/web"
 nodes="${PVE_NODES:-pve1 pve2 pve3}"
 pbs="${PBS_NODE:-pbs}"
+targets="$nodes $pbs"
+
+if [ "$mode" = ca ]; then
+  targets="$targets pdm"
+fi
 
 if [ "$mode" = ca ]; then
   if [ ! -s "$public/root_ca.crt" ]; then
@@ -36,7 +41,7 @@ elif [ ! -f "$web/lab-proxmox-web-certificates.deb" ]; then
   exit 1
 fi
 
-for n in $nodes $pbs; do
+for n in $targets; do
   for i in $(seq 1 60); do
     if [ "$(docker inspect -f '{{.State.Running}}' "$n" 2>/dev/null || true)" = "true" ]; then
       break

@@ -22,6 +22,7 @@ provisioner="${STEPCA_PROVISIONER:-admin}"
 ca_container="${STEP_CA_CONTAINER:-step-ca}"
 pve_nodes="${PVE_NODES:-pve1 pve2 pve3}"
 pbs_node="${PBS_NODE:-pbs}"
+pdm_node="${PDM_NODE:-pdm}"
 ca_json="step-ca/config/ca.json"
 
 if [ ! -f "$ca_json" ]; then
@@ -67,6 +68,17 @@ cat step-ca/certs/wildcard.crt step-ca/certs/intermediate_ca.crt > step-ca/certs
 for n in $pve_nodes; do
   docker exec "$n" systemctl restart pveproxy
 done
+
+if [ "$(docker inspect -f '{{.State.Running}}' "$pdm_node" 2>/dev/null || true)" = "true" ]; then
+  pdm_auth="/etc/proxmox-datacenter-manager/auth"
+  docker exec "$pdm_node" mkdir -p "$pdm_auth"
+  docker cp step-ca/certs/wildcard.key "$pdm_node:$pdm_auth/api.key"
+  docker cp step-ca/certs/wildcard-fullchain.crt "$pdm_node:$pdm_auth/api.pem"
+  docker exec "$pdm_node" chown root:www-data "$pdm_auth/api.key" "$pdm_auth/api.pem"
+  docker exec "$pdm_node" chmod 0640 "$pdm_auth/api.key" "$pdm_auth/api.pem"
+  echo "==> $pdm_node (web certificate)"
+  docker restart "$pdm_node" >/dev/null
+fi
 
 docker compose restart "$pbs_node"
 

@@ -33,6 +33,7 @@ Add the lab names to `/etc/hosts` once:
 127.0.0.4 pve3.lab.home.arpa
 127.0.0.5 pbs.lab.home.arpa
 127.0.0.6 jump.lab.home.arpa
+127.0.0.7 pdm.lab.home.arpa
 ```
 
 | Service | Web | SSH |
@@ -41,6 +42,7 @@ Add the lab names to `/etc/hosts` once:
 | pve2 | `https://pve2.lab.home.arpa:8006` | `ssh -p 2222 root@pve2.lab.home.arpa` |
 | pve3 | `https://pve3.lab.home.arpa:8006` | `ssh -p 2222 root@pve3.lab.home.arpa` |
 | pbs | `https://pbs.lab.home.arpa:8007` | `ssh -p 2222 root@pbs.lab.home.arpa` |
+| pdm | `https://pdm.lab.home.arpa:8443` | `ssh -p 2222 root@pdm.lab.home.arpa` |
 | jumphost | — | `ssh -p 2222 jump@jump.lab.home.arpa` (VMs) |
 | step-ca | `https://127.0.0.1:9000` | — |
 
@@ -78,6 +80,13 @@ CLUSTER_MODE=false
 PBS_STORAGE=false
 ```
 
+Proxmox Datacenter Manager always starts with the stack. Automatic
+registration with PVE and PBS is enabled by default; to skip it:
+
+```bash
+PDM_ENABLE=N
+```
+
 Other settings (domain, ports, SSH key, node addresses) are in `env.example`.
 Copy it to `.env` and set the required passwords:
 
@@ -100,6 +109,7 @@ cp env.example .env
 | `make renew` | Renew the wildcard certificate |
 | `make ca-packages` | Rebuild the CA `.deb` and `.apk` packages |
 | `make pbs` | Assign PBS storage |
+| `make pdm` | Register PDM with the PVE cluster/PBS |
 | `sudo make clean` | Remove `./storage`, `./shared/images`, and `./shared/import` |
 | `sudo make mrproper` | Remove `./storage` and `./shared` entirely |
 
@@ -109,6 +119,7 @@ cp env.example .env
 - [Cluster](doc/cluster.md)
 - [Storage](doc/storage.md)
 - [PBS](doc/pbs.md)
+- [Proxmox Datacenter Manager](doc/pdm.md)
 - [CA and certificates](doc/ca.md)
 - [Jump host](doc/jumphost.md)
 - [SSH keys](doc/ssh.md)

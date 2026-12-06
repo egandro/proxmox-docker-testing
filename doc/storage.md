@@ -33,6 +33,7 @@ The PVE node data and local PVE state live under:
 This includes each node's local `local` storage and PVE cluster state.
 
 The jumphost config lives under `./storage/jumphost`.
+Proxmox Datacenter Manager state lives under `./storage/pdm`.
 The step-ca state lives under `./step-ca`. Public artifacts are in
 `./step-ca/public`; the wildcard certificate/key are in `./step-ca/certs`; the
 Debian web certificate package is in `./step-ca/web` (private).
@@ -66,8 +67,9 @@ The datastore is named `data`. See [pbs.md](pbs.md).
 - removes `./shared/import`,
 - keeps `./step-ca`, shared templates, ISOs, and `./shared/pbs`.
 
-`sudo make clean` therefore keeps the root CA, wildcard, CA packages, PBS
-datastore, and shared ISO/template content. Use `sudo` because `./storage` and
+`sudo make clean` therefore removes PDM state along with `./storage` and keeps
+the root CA, wildcard, CA packages, PBS datastore, and shared ISO/template
+content. Use `sudo` because `./storage` and
 some shared directories are root-owned.
 
 For a full reset:

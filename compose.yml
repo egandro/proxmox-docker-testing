@@ -156,6 +156,33 @@ services:
     restart: always
     stop_grace_period: 2m
 
+  pdm:
+    hostname: pdm.${LAB_DOMAIN:-lab.home.arpa}
+    image: dockurr/proxmox-dm:latest
+    container_name: pdm
+    dns_search:
+      - .
+    environment:
+      TZ: "UTC"
+      PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
+      SSH_ENABLE: "${SSH_ENABLE:-Y}"
+    ports:
+      - "${PDM_BIND_IP:-127.0.0.7}:${PDM_HTTPS_PORT:-8443}:8443"
+      - "${PDM_BIND_IP:-127.0.0.7}:${PDM_SSH_PORT:-2222}:22"
+    networks:
+      default:
+        aliases:
+          - pdm.${LAB_DOMAIN:-lab.home.arpa}
+    volumes:
+      - ./storage/pdm/config:/etc/proxmox-datacenter-manager
+      - ./storage/pdm/data:/var/lib/proxmox-datacenter-manager
+      - ./scripts:/usr/local/bin/scripts:ro
+      - *proxmox-authorized-key
+    logging: *default-logging
+    restart: always
+    privileged: true
+    stop_grace_period: 2m
+
   jumphost:
     hostname: jump.${LAB_DOMAIN:-lab.home.arpa}
     build: ./jumphost

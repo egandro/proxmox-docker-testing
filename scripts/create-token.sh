@@ -10,6 +10,7 @@ fi
 user="${PVE_USER:-ansible@pve}"
 token="${TOKEN_ID:-ansible}"
 role="${ROLE:-Administrator}"
+comment="${COMMENT:-Ansible}"
 
 if ! docker inspect "$node" >/dev/null 2>&1; then
   echo "Container not found: $node" >&2
@@ -28,7 +29,7 @@ for i in $(seq 1 60); do
 done
 
 if ! grep -qF "$user" < <(docker exec "$node" pveum user list); then
-  docker exec "$node" pveum user add "$user" --comment "Ansible"
+  docker exec "$node" pveum user add "$user" --comment "$comment"
 fi
 
 docker exec "$node" pveum acl modify / --users "$user" --roles "$role" >/dev/null

@@ -47,7 +47,7 @@ link() {
 
   install_hook
 
-  if [ -z "$cidr" ] && ip -o -4 addr show dev "$bridge" 2>/dev/null | grep -q ' inet '; then
+  if [ -z "$cidr" ] && grep -q ' inet ' < <(ip -o -4 addr show dev "$bridge" 2>/dev/null); then
     echo "$bridge is already up."
     return 0
   fi

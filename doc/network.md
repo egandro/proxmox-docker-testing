@@ -72,6 +72,7 @@ The lab names resolve to the `vmbr1` management addresses. Add these to
 10.50.0.13 pve3.lab.home.arpa
 10.50.0.14 pbs.lab.home.arpa
 10.50.0.15 pdm.lab.home.arpa
+10.50.0.16 ca.lab.home.arpa
 10.50.0.20 jump.lab.home.arpa
 ```
 
@@ -82,7 +83,7 @@ The lab names resolve to the `vmbr1` management addresses. Add these to
 | pve3 | `https://pve3.lab.home.arpa:8006` |
 | pbs | `https://pbs.lab.home.arpa:8007` |
 | pdm | `https://pdm.lab.home.arpa:8443` |
-| step-ca | `https://127.0.0.1:9000` |
+| step-ca | `https://ca.lab.home.arpa:9000` |
 
 The addresses come from `PVE1_VMBR1_IP`, `PVE2_VMBR1_IP`, `PVE3_VMBR1_IP`,
 `PBS_VMBR1_IP`, `PDM_VMBR1_IP`, and `JUMPHOST_VMBR1_IP`. The services listen on
@@ -121,7 +122,8 @@ cannot share `0.0.0.0:8006` or `0.0.0.0:2222`, so LAN exposure requires distinct
 `*_HTTPS_PORT` and `*_SSH_PORT` values for `pve2`, `pve3`, `pbs`, and `pdm`.
 The loopback and `vmbr1` paths are independent.
 
-The CA stays on `127.0.0.1:9000`; its name resolves inside Docker only.
+The CA listens on `127.0.0.1:9000` and on `10.50.0.16:9000` via `vmbr1`;
+`ca.lab.home.arpa` resolves to `10.50.0.16` through dnsmasq.
 
 Browser certificate warnings remain until the host trusts the lab CA. Install
 the local CA package and run `/opt/lab-ca/install-browser-ca`; see
@@ -129,8 +131,8 @@ the local CA package and run `/opt/lab-ca/install-browser-ca`; see
 
 ## vmbr1
 
-The PVE nodes, PBS, PDM, and the jumphost share an isolated L2 segment on
-`vmbr1`:
+The PVE nodes, PBS, PDM, the jumphost, and step-ca share an isolated L2 segment
+on `vmbr1`:
 
 | Node | vmbr1 |
 |---|---|
@@ -139,26 +141,29 @@ The PVE nodes, PBS, PDM, and the jumphost share an isolated L2 segment on
 | `pve3` | `10.50.0.13/24` |
 | `pbs` | `10.50.0.14/24` |
 | `pdm` | `10.50.0.15/24` |
+| `step-ca` | `10.50.0.16/24` |
 | `dnsmasq` | `10.50.0.10/24` |
 | `jumphost` | `10.50.0.20/24` |
 
 The subnet defaults to `10.50.0.0/24` (`VMBR1_SUBNET`). The addresses come from
 `PVE1_VMBR1_IP`, `PVE2_VMBR1_IP`, `PVE3_VMBR1_IP`, `PBS_VMBR1_IP`,
-`PDM_VMBR1_IP`, `VMBR1_DNSMASQ_IP`, and `JUMPHOST_VMBR1_IP`. They are defaults
-in `compose.yml`; the prefix comes from `VMBR1_PREFIX`.
+`PDM_VMBR1_IP`, `STEPCA_VMBR1_IP`, `VMBR1_DNSMASQ_IP`, and `JUMPHOST_VMBR1_IP`.
+They are defaults in `compose.yml`; the prefix comes from `VMBR1_PREFIX`.
 
-On the PVE nodes, `post_start` recreates the `vmbr1` bridge immediately on
-every Compose start/restart, so:
+On the PVE nodes, `post_start` runs `vmbr1.sh link` to build the runtime bridge,
+so `docker compose stop pve2 && docker compose start pve2` restores it.
+`make network` runs `vmbr1.sh all` (link plus the PVE UI stanza).
 
-```bash
-docker compose stop pve2 && docker compose start pve2
-```
+A plain `docker restart pve2` bypasses Compose `post_start`, and a host reboot
+starts containers through Docker's restart policy. To cover both, `vmbr1.sh
+link` writes a `pve-guests.service` drop-in that runs it again before onboot
+VMs start, so the bridge is rebuilt without running `make network`.
 
-restores the bridge. A plain `docker restart pve2` bypasses `post_start`. PBS
-and PDM use the Docker network directly and do not run `vmbr1.sh`.
+PBS and PDM use the Docker network directly and do not run `vmbr1.sh`.
 
-The CA root is imported before `vmbr1` is configured. `make network` also
-updates the PVE UI network stanza after boot.
+The CA root is imported before `vmbr1` is configured. `make network` still
+refreshes the PVE UI network stanza after a fresh container creation or an
+address change.
 
 ## DHCP and DNS
 
@@ -185,6 +190,7 @@ records in any file under `dnsmasq/hosts.d/`:
 # dnsmasq/hosts.d/extra.hosts
 10.50.0.30  talos-api.lab.home.arpa
 10.50.0.222 nginx.lab.home.arpa
+10.50.0.16  ca.lab.home.arpa
 ```
 
 The directory is optional and gitignored: an empty directory serves no extra

@@ -268,10 +268,14 @@ services:
       DOCKER_STEPCA_INIT_PASSWORD: "${STEPCA_PASSWORD:?set STEPCA_PASSWORD in .env}"
       DOCKER_STEPCA_INIT_PROVISIONER_NAME: "admin"
       DOCKER_STEPCA_INIT_ADDRESS: ":9000"
+    dns:
+      - ${VMBR1_DNSMASQ_IP:-10.50.0.10}
     networks:
       default:
         aliases:
           - ca.${LAB_DOMAIN:-lab.home.arpa}
+      vmbr1:
+        ipv4_address: ${STEPCA_VMBR1_IP:-10.50.0.16}
     ports:
       - "127.0.0.1:${STEPCA_PORT:-9000}:9000"
     volumes:

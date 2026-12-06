@@ -8,7 +8,7 @@ usage() {
   cat >&2 <<EOF
 Usage:
   $0 host
-  $0 link <ipv4-cidr>
+  $0 link [ipv4-cidr]
   $0 all <ipv4-cidr>
 EOF
   exit 1
@@ -28,11 +28,40 @@ find_bridge_port() {
     cut -d@ -f1
 }
 
+# Make the bridge rebuild itself before Proxmox starts onboot VMs. This covers
+# container restarts that bypass Compose post_start (host reboot, plain
+# `docker restart`) and is recreated by post_start after a container recreate.
+install_hook() {
+  local dir="/etc/systemd/system/pve-guests.service.d"
+
+  mkdir -p "$dir"
+  cat > "$dir/10-vmbr1.conf" <<EOF
+[Service]
+ExecStartPre=/bin/bash /usr/local/bin/scripts/vmbr1.sh link
+EOF
+}
+
 link() {
   local cidr="${1:-}"
   local ip dev
 
-  [ -n "$cidr" ] || usage
+  install_hook
+
+  if [ -z "$cidr" ] && ip -o -4 addr show dev "$bridge" 2>/dev/null | grep -q ' inet '; then
+    echo "$bridge is already up."
+    return 0
+  fi
+
+  if [ -z "$cidr" ]; then
+    cidr="$(ip -o -4 addr show |
+      awk -v d="$(ip -o -4 route show default 2>/dev/null | awk '{ print $5; exit }')" \
+          -v br="$bridge" '$2 != d && $2 != br && $2 != "lo" && $2 !~ /^(vmbr|tap)/ && $3 == "inet" { print $4; exit }')"
+    if [ -z "$cidr" ]; then
+      echo "Could not detect the $bridge address." >&2
+      return 1
+    fi
+  fi
+
   ip="${cidr%%/*}"
 
   if grep -q "inet $ip/" < <(ip -o -4 addr show dev "$bridge" 2>/dev/null); then

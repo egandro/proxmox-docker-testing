@@ -123,6 +123,17 @@ else
 fi
 
 if [ "$(docker inspect -f '{{.State.Running}}' "$pbs_node" 2>/dev/null || true)" = "true" ]; then
+  for i in $(seq 1 60); do
+    if [ "$(docker inspect -f '{{.State.Health.Status}}' "$pbs_node" 2>/dev/null || true)" = "healthy" ]; then
+      break
+    fi
+    if [ "$i" -eq 60 ]; then
+      echo "$pbs_node did not become healthy." >&2
+      exit 1
+    fi
+    sleep 2
+  done
+
   docker exec "$pbs_node" proxmox-backup-manager user create "$pbs_user" >/dev/null 2>&1 || true
   docker exec "$pbs_node" proxmox-backup-manager acl update / Admin --auth-id "$pbs_user" >/dev/null
   docker exec "$pbs_node" proxmox-backup-manager user delete-token "$pbs_user" "$pbs_token" >/dev/null 2>&1 || true

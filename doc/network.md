@@ -58,11 +58,12 @@ interfaces. Multiple PVE nodes cannot share `0.0.0.0:8006` or `0.0.0.0:2222`, so
 exposure requires distinct `*_HTTPS_PORT` and `*_SSH_PORT` values for `pve2`,
 `pve3`, `pbs`, and `pdm`.
 
-PVE and PBS SSH is published on `2222` per loopback alias:
+PVE, PBS, and PDM SSH is published on `2222` per loopback alias:
 
 ```bash
 ssh -p 2222 root@pve1.lab.home.arpa
 ssh -p 2222 root@pbs.lab.home.arpa
+ssh -p 2222 root@pdm.lab.home.arpa
 ```
 
 The jumphost is the gateway to VMs on `vmbr1`:

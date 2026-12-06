@@ -1,7 +1,7 @@
 # PVE test cluster
 
-Three Proxmox VE nodes in Docker, plus Proxmox Backup Server, a jump host, and a
-local `step-ca`.
+Three Proxmox VE nodes in Docker, plus Proxmox Backup Server, Proxmox Datacenter
+Manager, a jump host, and a local `step-ca`.
 
 > **Temporary:** Until our upstream PRs are merged, build the images first:
 >
@@ -9,8 +9,8 @@ local `step-ca`.
 > make images
 > ```
 >
-> This builds PVE and PBS from our fork/PR branches. Use
-> `make -f Makefile.images build-all` to build PVE, PBS, PDM, and PMG.
+> This builds PVE, PBS, and PDM from our fork/PR branches. Use
+> `make -f Makefile.images build` to build PVE, PBS, PDM, and PMG.
 
 ## Quick start
 
@@ -21,7 +21,8 @@ make up
 
 `make up` enforces `.env` and generates strong passwords when empty.
 
-`make up` runs `start`, `network`, `cluster`, `shared`, `certs`, and `pbs`.
+`make up` runs `deploy-ca`, `network`, `cluster`, `shared`, `certs`, `pbs`, and
+`pdm`.
 
 ## Access
 

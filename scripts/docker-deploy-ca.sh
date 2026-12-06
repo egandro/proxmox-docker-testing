@@ -25,10 +25,11 @@ public="step-ca/public"
 web="step-ca/web"
 nodes="${PVE_NODES:-pve1 pve2 pve3}"
 pbs="${PBS_NODE:-pbs}"
+pdm="${PDM_NODE:-pdm}"
 targets="$nodes $pbs"
 
 if [ "$mode" = ca ]; then
-  targets="$targets pdm"
+  targets="$targets $pdm"
 fi
 
 if [ "$mode" = ca ]; then

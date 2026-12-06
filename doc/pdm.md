@@ -69,8 +69,8 @@ pdm@pbs!pdm
 Tokens are recreated on every `make pdm` run, so a stale secret never blocks
 registration. Remotes that already exist are updated instead of re-added.
 
-`make ca` (and `make up` / `make pdm`) installs the lab CA package in PDM, like
-on PVE and PBS. `make certs` also installs the wildcard certificate as PDM's
+`make deploy-ca` (and `make up` / `make pdm`) installs the lab CA package in PDM,
+like on PVE and PBS. `make certs` also installs the wildcard certificate as PDM's
 web certificate and restarts PDM.
 
 ## Disable

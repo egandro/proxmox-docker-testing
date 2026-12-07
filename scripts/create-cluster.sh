@@ -28,9 +28,9 @@ pve_nodes="${PVE_NODES:-pve1 pve2 pve3}"
 
 node_ip() {
   case "$1" in
-    pve1) echo "${PVE1_VMBR1_IP:-10.50.0.11}" ;;
-    pve2) echo "${PVE2_VMBR1_IP:-10.50.0.12}" ;;
-    pve3) echo "${PVE3_VMBR1_IP:-10.50.0.13}" ;;
+    pve1) echo "${PVE1_VMBR1_IP:-172.16.173.11}" ;;
+    pve2) echo "${PVE2_VMBR1_IP:-172.16.173.12}" ;;
+    pve3) echo "${PVE3_VMBR1_IP:-172.16.173.13}" ;;
     *) echo "Unknown node: $1" >&2; return 1 ;;
   esac
 }

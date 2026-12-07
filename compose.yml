@@ -37,9 +37,9 @@ services:
         aliases:
           - pve1.${LAB_DOMAIN:-lab.home.arpa}
       vmbr1:
-        ipv4_address: ${PVE1_VMBR1_IP:-10.50.0.11}
+        ipv4_address: ${PVE1_VMBR1_IP:-172.16.173.11}
     post_start:
-      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE1_VMBR1_IP:-10.50.0.11}/${VMBR1_PREFIX:-24}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE1_VMBR1_IP:-172.16.173.11}/${VMBR1_PREFIX:-24}
     environment:
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
@@ -49,6 +49,7 @@ services:
     volumes:
       - ./storage/pve1/data:/var/lib/vz
       - ./storage/pve1/config:/var/lib/pve-cluster
+      - ./storage/pve1/corosync:/etc/corosync
       - ./shared:/shared
       - ./scripts:/usr/local/bin/scripts:ro
       - *proxmox-authorized-key
@@ -71,9 +72,9 @@ services:
         aliases:
           - pve2.${LAB_DOMAIN:-lab.home.arpa}
       vmbr1:
-        ipv4_address: ${PVE2_VMBR1_IP:-10.50.0.12}
+        ipv4_address: ${PVE2_VMBR1_IP:-172.16.173.12}
     post_start:
-      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE2_VMBR1_IP:-10.50.0.12}/${VMBR1_PREFIX:-24}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE2_VMBR1_IP:-172.16.173.12}/${VMBR1_PREFIX:-24}
     environment:
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
@@ -83,6 +84,7 @@ services:
     volumes:
       - ./storage/pve2/data:/var/lib/vz
       - ./storage/pve2/config:/var/lib/pve-cluster
+      - ./storage/pve2/corosync:/etc/corosync
       - ./shared:/shared
       - ./scripts:/usr/local/bin/scripts:ro
       - *proxmox-authorized-key
@@ -105,9 +107,9 @@ services:
         aliases:
           - pve3.${LAB_DOMAIN:-lab.home.arpa}
       vmbr1:
-        ipv4_address: ${PVE3_VMBR1_IP:-10.50.0.13}
+        ipv4_address: ${PVE3_VMBR1_IP:-172.16.173.13}
     post_start:
-      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE3_VMBR1_IP:-10.50.0.13}/${VMBR1_PREFIX:-24}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE3_VMBR1_IP:-172.16.173.13}/${VMBR1_PREFIX:-24}
     environment:
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
@@ -117,6 +119,7 @@ services:
     volumes:
       - ./storage/pve3/data:/var/lib/vz
       - ./storage/pve3/config:/var/lib/pve-cluster
+      - ./storage/pve3/corosync:/etc/corosync
       - ./shared:/shared
       - ./scripts:/usr/local/bin/scripts:ro
       - *proxmox-authorized-key
@@ -139,7 +142,7 @@ services:
         aliases:
           - pbs.${LAB_DOMAIN:-lab.home.arpa}
       vmbr1:
-        ipv4_address: ${PBS_VMBR1_IP:-10.50.0.14}
+        ipv4_address: ${PBS_VMBR1_IP:-172.16.173.14}
     environment:
       TZ: "UTC"
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
@@ -176,7 +179,7 @@ services:
         aliases:
           - pdm.${LAB_DOMAIN:-lab.home.arpa}
       vmbr1:
-        ipv4_address: ${PDM_VMBR1_IP:-10.50.0.15}
+        ipv4_address: ${PDM_VMBR1_IP:-172.16.173.15}
     volumes:
       - ./storage/pdm/config:/etc/proxmox-datacenter-manager
       - ./storage/pdm/data:/var/lib/proxmox-datacenter-manager
@@ -197,7 +200,7 @@ services:
     dns_opt:
       - ndots:1
     dns:
-      - "${VMBR1_DNSMASQ_IP:-10.50.0.10}"
+      - "${VMBR1_DNSMASQ_IP:-172.16.173.10}"
     environment:
       PUID: "${PUID:-1000}"
       PGID: "${PGID:-1000}"
@@ -213,7 +216,7 @@ services:
         aliases:
           - jump.${LAB_DOMAIN:-lab.home.arpa}
       vmbr1:
-        ipv4_address: ${JUMPHOST_VMBR1_IP:-10.50.0.20}
+        ipv4_address: ${JUMPHOST_VMBR1_IP:-172.16.173.20}
     volumes:
       - ./storage/jumphost:/config
       - *jumphost-authorized-key
@@ -236,8 +239,8 @@ services:
       - --log-facility=-
       - --no-resolv
       - --hostsdir=/etc/dnsmasq-hosts.d
-      - --listen-address=${VMBR1_DNSMASQ_IP:-10.50.0.10}
-      - --dhcp-range=${VMBR1_DHCP_RANGE:-10.50.0.100,10.50.0.199,255.255.255.0,12h}
+      - --listen-address=${VMBR1_DNSMASQ_IP:-172.16.173.10}
+      - --dhcp-range=${VMBR1_DHCP_RANGE:-172.16.173.100,172.16.173.199,255.255.255.0,12h}
       - --domain=${LAB_DOMAIN:-lab.home.arpa}
       - --server=${DNS_UPSTREAM:-127.0.0.11}
     cap_add:
@@ -246,7 +249,7 @@ services:
     networks:
       default: {}
       vmbr1:
-        ipv4_address: ${VMBR1_DNSMASQ_IP:-10.50.0.10}
+        ipv4_address: ${VMBR1_DNSMASQ_IP:-172.16.173.10}
         aliases:
           - dnsmasq.${LAB_DOMAIN:-lab.home.arpa}
     volumes:
@@ -269,13 +272,13 @@ services:
       DOCKER_STEPCA_INIT_PROVISIONER_NAME: "admin"
       DOCKER_STEPCA_INIT_ADDRESS: ":9000"
     dns:
-      - ${VMBR1_DNSMASQ_IP:-10.50.0.10}
+      - ${VMBR1_DNSMASQ_IP:-172.16.173.10}
     networks:
       default:
         aliases:
           - ca.${LAB_DOMAIN:-lab.home.arpa}
       vmbr1:
-        ipv4_address: ${STEPCA_VMBR1_IP:-10.50.0.16}
+        ipv4_address: ${STEPCA_VMBR1_IP:-172.16.173.16}
     ports:
       - "127.0.0.1:${STEPCA_PORT:-9000}:9000"
     volumes:
@@ -288,4 +291,4 @@ networks:
     internal: true
     ipam:
       config:
-        - subnet: "${VMBR1_SUBNET:-10.50.0.0/24}"
+        - subnet: "${VMBR1_SUBNET:-172.16.173.0/24}"

@@ -7,7 +7,7 @@
    `pve3`, `dnsmasq`, `pbs`, `pdm`, `jumphost`, and `step-ca`.
 3. `pve1`, `pve2`, and `pve3` create `vmbr0` for NATed, isolated VMs. This is a
    feature of the PVE Docker image.
-4. `vmbr1` is the `10.50.0.0/24` shared overlay across all PVE hosts. VMs can be
+4. `vmbr1` is the `172.16.173.0/24` shared overlay across all PVE hosts. VMs can be
    created with a `vmbr1` NIC; DHCP serves `.100-.199` but injects no gateway.
    dnsmasq serves DNS, so the jumphost can resolve every `vmbr1` VM by name.
 5. `vmbr1` is routed to your workstation, so your workstation can reach it.
@@ -15,7 +15,7 @@
 ```text
 your workstation 192.168.1.10
   |
-  | 10.50.0.0/24 routed
+  | 172.16.173.0/24 routed
   v
 docker compose
   |
@@ -34,7 +34,7 @@ docker compose
         dnsmasq serves DNS; jumphost resolves every vmbr1 VM by name
 ```
 
-You can ping the `10.50.0.x` hosts from your workstation. By intention, we use
+You can ping the `172.16.173.x` hosts from your workstation. By intention, we use
 the Docker internal network and expose the services on `127.0.0.x` ports.
 Different loopback IPs (`127.0.0.2`, `127.0.0.3`, ...) let every service keep
 the default port, for example `8006`.
@@ -64,16 +64,16 @@ the outside network unless you add local DNS or `/etc/hosts` entries.
 ## Host access
 
 The lab names resolve to the `vmbr1` management addresses. Add these to
-`/etc/hosts` on every client that can route `10.50.0.0/24`:
+`/etc/hosts` on every client that can route `172.16.173.0/24`:
 
 ```text
-10.50.0.11 pve1.lab.home.arpa
-10.50.0.12 pve2.lab.home.arpa
-10.50.0.13 pve3.lab.home.arpa
-10.50.0.14 pbs.lab.home.arpa
-10.50.0.15 pdm.lab.home.arpa
-10.50.0.16 ca.lab.home.arpa
-10.50.0.20 jump.lab.home.arpa
+172.16.173.11 pve1.lab.home.arpa
+172.16.173.12 pve2.lab.home.arpa
+172.16.173.13 pve3.lab.home.arpa
+172.16.173.14 pbs.lab.home.arpa
+172.16.173.15 pdm.lab.home.arpa
+172.16.173.16 ca.lab.home.arpa
+172.16.173.20 jump.lab.home.arpa
 ```
 
 | Service | URL |
@@ -122,8 +122,8 @@ cannot share `0.0.0.0:8006` or `0.0.0.0:2222`, so LAN exposure requires distinct
 `*_HTTPS_PORT` and `*_SSH_PORT` values for `pve2`, `pve3`, `pbs`, and `pdm`.
 The loopback and `vmbr1` paths are independent.
 
-The CA listens on `127.0.0.1:9000` and on `10.50.0.16:9000` via `vmbr1`;
-`ca.lab.home.arpa` resolves to `10.50.0.16` through dnsmasq.
+The CA listens on `127.0.0.1:9000` and on `172.16.173.16:9000` via `vmbr1`;
+`ca.lab.home.arpa` resolves to `172.16.173.16` through dnsmasq.
 
 Browser certificate warnings remain until the host trusts the lab CA. Install
 the local CA package and run `/opt/lab-ca/install-browser-ca`; see
@@ -136,16 +136,16 @@ on `vmbr1`:
 
 | Node | vmbr1 |
 |---|---|
-| `pve1` | `10.50.0.11/24` |
-| `pve2` | `10.50.0.12/24` |
-| `pve3` | `10.50.0.13/24` |
-| `pbs` | `10.50.0.14/24` |
-| `pdm` | `10.50.0.15/24` |
-| `step-ca` | `10.50.0.16/24` |
-| `dnsmasq` | `10.50.0.10/24` |
-| `jumphost` | `10.50.0.20/24` |
+| `pve1` | `172.16.173.11/24` |
+| `pve2` | `172.16.173.12/24` |
+| `pve3` | `172.16.173.13/24` |
+| `pbs` | `172.16.173.14/24` |
+| `pdm` | `172.16.173.15/24` |
+| `step-ca` | `172.16.173.16/24` |
+| `dnsmasq` | `172.16.173.10/24` |
+| `jumphost` | `172.16.173.20/24` |
 
-The subnet defaults to `10.50.0.0/24` (`VMBR1_SUBNET`). The addresses come from
+The subnet defaults to `172.16.173.0/24` (`VMBR1_SUBNET`). The addresses come from
 `PVE1_VMBR1_IP`, `PVE2_VMBR1_IP`, `PVE3_VMBR1_IP`, `PBS_VMBR1_IP`,
 `PDM_VMBR1_IP`, `STEPCA_VMBR1_IP`, `VMBR1_DNSMASQ_IP`, and `JUMPHOST_VMBR1_IP`.
 They are defaults in `compose.yml`; the prefix comes from `VMBR1_PREFIX`.
@@ -167,9 +167,9 @@ address change.
 
 ## DHCP and DNS
 
-`vmbr1` runs an IP-only DHCP server (`dnsmasq`) for `10.50.0.100–199`.
+`vmbr1` runs an IP-only DHCP server (`dnsmasq`) for `172.16.173.100–199`.
 The range is `VMBR1_DHCP_RANGE` (default
-`10.50.0.100,10.50.0.199,255.255.255.0,12h`); change it together with
+`172.16.173.100,172.16.173.199,255.255.255.0,12h`); change it together with
 `VMBR1_SUBNET`.
 
 - DHCP options 3 and 6 are suppressed: no default route and no DNS server are
@@ -188,9 +188,9 @@ records in any file under `dnsmasq/hosts.d/`:
 
 ```text
 # dnsmasq/hosts.d/extra.hosts
-10.50.0.30  talos-api.lab.home.arpa
-10.50.0.222 nginx.lab.home.arpa
-10.50.0.16  ca.lab.home.arpa
+172.16.173.30  talos-api.lab.home.arpa
+172.16.173.222 nginx.lab.home.arpa
+172.16.173.16  ca.lab.home.arpa
 ```
 
 The directory is optional and gitignored: an empty directory serves no extra
@@ -228,21 +228,21 @@ static management IP in cloud-init instead.
 The jumphost uses `VMBR1_DNSMASQ_IP` as its DNS upstream and `LAB_DOMAIN` as its
 search domain with `ndots:1`.
 
-VMs should be reached over their `10.50.0.x` management address. Docker DNS does
+VMs should be reached over their `172.16.173.x` management address. Docker DNS does
 not know about VM DHCP leases.
 
 ## Kubernetes
 
 VMs on `vmbr1` can also run a Kubernetes cluster. With MetalLB, give the load
-balancer an address from `10.50.0.0/24` outside the DHCP range, for example
-`10.50.0.200`. MetalLB announces it on `vmbr1`, so your workstation can reach it
+balancer an address from `172.16.173.0/24` outside the DHCP range, for example
+`172.16.173.200`. MetalLB announces it on `vmbr1`, so your workstation can reach it
 like any other lab host.
 
 Add the exposed services to `/etc/hosts` on your workstation:
 
 ```text
-10.50.0.200 gitlab.lab.home.arpa
-10.50.0.201 registry.lab.home.arpa
+172.16.173.200 gitlab.lab.home.arpa
+172.16.173.201 registry.lab.home.arpa
 ```
 
 Keep the MetalLB range outside `VMBR1_DHCP_RANGE` (default `.100-.199`).

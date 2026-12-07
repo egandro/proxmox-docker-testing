@@ -156,9 +156,9 @@ host() {
 
   : "${VMBR1_PREFIX:=24}"
   : "${PVE_NODES:=pve1 pve2 pve3}"
-  : "${PVE1_VMBR1_IP:=10.50.0.11}"
-  : "${PVE2_VMBR1_IP:=10.50.0.12}"
-  : "${PVE3_VMBR1_IP:=10.50.0.13}"
+  : "${PVE1_VMBR1_IP:=172.16.173.11}"
+  : "${PVE2_VMBR1_IP:=172.16.173.12}"
+  : "${PVE3_VMBR1_IP:=172.16.173.13}"
 
   for name in $PVE_NODES; do
     upper="$(printf '%s' "$name" | tr '[:lower:]' '[:upper:]')"

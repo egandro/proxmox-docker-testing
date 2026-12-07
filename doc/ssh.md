@@ -3,7 +3,7 @@
 ## PVE, PBS, PDM, and jumphost access
 
 PVE, PBS, and PDM listen on `22`; the `/etc/hosts` entries point at their
-`vmbr1` addresses. From any client that can route `10.50.0.0/24`:
+`vmbr1` addresses. From any client that can route `172.16.173.0/24`:
 
 ```bash
 ssh root@pve1.lab.home.arpa

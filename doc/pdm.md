@@ -24,7 +24,7 @@ make pdm
 |---|---|
 | Web | `https://pdm.lab.home.arpa:8443` |
 | SSH | `ssh root@pdm.lab.home.arpa` (port `22`) |
-| vmbr1 | `PDM_VMBR1_IP` (default `10.50.0.15`) |
+| vmbr1 | `PDM_VMBR1_IP` (default `172.16.173.15`) |
 | Host bind fallback | `PDM_BIND_IP` (default `127.0.0.7`), SSH port `2222` (`PDM_SSH_PORT`) |
 | HTTPS port | `PDM_HTTPS_PORT` (default `8443`) |
 
@@ -34,7 +34,7 @@ The login is `root` with `ROOT_PASSWORD`. SSH uses `SSH_ENABLE` and
 Add the host entry once:
 
 ```text
-10.50.0.15 pdm.lab.home.arpa
+172.16.173.15 pdm.lab.home.arpa
 ```
 
 ## Data

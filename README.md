@@ -29,15 +29,15 @@ make up
 For the network layout, see [network topology](doc/network.md#overview).
 
 Add the lab names to `/etc/hosts` once (on each client that can route
-`10.50.0.0/24`):
+`172.16.173.0/24`):
 
 ```text
-10.50.0.11 pve1.lab.home.arpa
-10.50.0.12 pve2.lab.home.arpa
-10.50.0.13 pve3.lab.home.arpa
-10.50.0.14 pbs.lab.home.arpa
-10.50.0.15 pdm.lab.home.arpa
-10.50.0.20 jump.lab.home.arpa
+172.16.173.11 pve1.lab.home.arpa
+172.16.173.12 pve2.lab.home.arpa
+172.16.173.13 pve3.lab.home.arpa
+172.16.173.14 pbs.lab.home.arpa
+172.16.173.15 pdm.lab.home.arpa
+172.16.173.20 jump.lab.home.arpa
 ```
 
 | Service | Web | SSH |

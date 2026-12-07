@@ -79,6 +79,14 @@ Rebuild the packages manually:
 make ca-packages
 ```
 
+`make up` and `make deploy-ca` skip this step when the packages are newer than
+the CA certificate and the packaging inputs; `make ca-packages` always rebuilds
+them. To force a rebuild from the script directly, pass `--force`:
+
+```bash
+./scripts/build-ca-packages.sh --force
+```
+
 ## Proxmox web certificate
 
 `make certs` builds `lab-proxmox-web-certificates.deb` in `./step-ca/web` from

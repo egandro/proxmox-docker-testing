@@ -1,15 +1,21 @@
-.PHONY: enforce-password pbs-guard start deploy-ca prepare stop clean mrproper ps logs check network cluster shared certs pbs pdm images ca-packages renew proxmox-monitoring-token
+.PHONY: enforce-password pbs-guard start deploy-ca prepare stop clean mrproper ps logs check network cluster shared certs pbs pdm images ca-packages ca-packages-if-needed renew proxmox-monitoring-token
 
 up: deploy-ca network cluster shared certs pbs pdm
 
 start: enforce-password
 	docker compose up -d
 
-deploy-ca: ca-packages
+deploy-ca: ca-packages-if-needed
 	docker compose up -d
 	./scripts/docker-deploy-ca.sh ca
 
+# Explicit rebuild: always regenerates all three CA packages.
 ca-packages: prepare
+	docker compose up -d step-ca
+	./scripts/build-ca-packages.sh --force
+
+# Used by deploy-ca/up: rebuilds only missing or outdated packages.
+ca-packages-if-needed: prepare
 	docker compose up -d step-ca
 	./scripts/build-ca-packages.sh
 

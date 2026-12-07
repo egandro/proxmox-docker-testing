@@ -112,7 +112,7 @@ cp env.example .env
 | `make shared` | Add the shared directory storage |
 | `make certs` | Issue and install the wildcard certificate |
 | `make renew` | Renew the wildcard certificate |
-| `make ca-packages` | Rebuild the CA `.deb` and `.apk` packages |
+| `make ca-packages` | Rebuild the CA `.deb` and `.apk` packages (skipped automatically by `make up`/`make deploy-ca` when current) |
 | `make proxmox-monitoring-token` | Create/refresh the read-only PVE token for Proxmox monitoring |
 | `make pbs` | Assign PBS storage |
 | `make pdm` | Register PDM with the PVE cluster/PBS |

@@ -4,7 +4,7 @@
 
 1. Your workstation has an IP, for example `192.168.1.10`.
 2. Docker Compose creates the internal service network for `pve1`, `pve2`,
-   `pve3`, `dnsmasq`, `pbs`, `pdm`, `jumphost`, and `step-ca`.
+   `pve3`, `dnsmasq`, `pbs`, `pdm`, `jumphost`, `step-ca`, and `ntfy`.
 3. `pve1`, `pve2`, and `pve3` create `vmbr0` for NATed, isolated VMs. This is a
    feature of the PVE Docker image.
 4. `vmbr1` is the `172.16.173.0/24` shared overlay across all PVE hosts. VMs can be
@@ -20,7 +20,7 @@ your workstation 192.168.1.10
 docker compose
   |
   +-- internal service network + DNS (not routed):
-        pve1  pve2  pve3  dnsmasq  pbs  pdm  jumphost  step-ca
+        pve1  pve2  pve3  dnsmasq  pbs  pdm  jumphost  step-ca  ntfy
   |
   +-- pve1/2/3 create vmbr0 (NAT, isolated):
   |     pve1 +-- VMs   not reachable from your workstation
@@ -29,6 +29,7 @@ docker compose
   |
   +-- vmbr1 (shared overlay across pve1/2/3)  <-- routed to your workstation
         pve1 .11  pve2 .12  pve3 .13  pbs .14  pdm .15
+        step-ca .16  ntfy .17
         dnsmasq .10  jumphost .20
         VMs with a vmbr1 NIC: .100-.199 (DHCP; no gateway injected)
         dnsmasq serves DNS; jumphost resolves every vmbr1 VM by name
@@ -56,6 +57,7 @@ Inside Docker, services use these FQDNs:
 | pdm | `pdm.lab.home.arpa` |
 | dnsmasq | `dnsmasq.lab.home.arpa` |
 | step-ca | `ca.lab.home.arpa` |
+| ntfy | `ntfy.lab.home.arpa` |
 | jumphost | `jump.lab.home.arpa` |
 
 `lab.home.arpa` is Docker-internal. It is not resolvable from the host or from
@@ -73,6 +75,7 @@ The lab names resolve to the `vmbr1` management addresses. Add these to
 172.16.173.14 pbs.lab.home.arpa
 172.16.173.15 pdm.lab.home.arpa
 172.16.173.16 ca.lab.home.arpa
+172.16.173.17 ntfy.lab.home.arpa
 172.16.173.20 jump.lab.home.arpa
 ```
 
@@ -84,6 +87,7 @@ The lab names resolve to the `vmbr1` management addresses. Add these to
 | pbs | `https://pbs.lab.home.arpa:8007` |
 | pdm | `https://pdm.lab.home.arpa:8443` |
 | step-ca | `https://ca.lab.home.arpa:9000` |
+| ntfy | `https://ntfy.lab.home.arpa` (see [ntfy.md](ntfy.md)) |
 
 The addresses come from `PVE1_VMBR1_IP`, `PVE2_VMBR1_IP`, `PVE3_VMBR1_IP`,
 `PBS_VMBR1_IP`, `PDM_VMBR1_IP`, and `JUMPHOST_VMBR1_IP`. The services listen on
@@ -131,7 +135,7 @@ the local CA package and run `/opt/lab-ca/install-browser-ca`; see
 
 ## vmbr1
 
-The PVE nodes, PBS, PDM, the jumphost, and step-ca share an isolated L2 segment
+The PVE nodes, PBS, PDM, the jumphost, step-ca, and ntfy share an isolated L2 segment
 on `vmbr1`:
 
 | Node | vmbr1 |
@@ -142,12 +146,13 @@ on `vmbr1`:
 | `pbs` | `172.16.173.14/24` |
 | `pdm` | `172.16.173.15/24` |
 | `step-ca` | `172.16.173.16/24` |
+| `ntfy` | `172.16.173.17/24` |
 | `dnsmasq` | `172.16.173.10/24` |
 | `jumphost` | `172.16.173.20/24` |
 
 The subnet defaults to `172.16.173.0/24` (`VMBR1_SUBNET`). The addresses come from
 `PVE1_VMBR1_IP`, `PVE2_VMBR1_IP`, `PVE3_VMBR1_IP`, `PBS_VMBR1_IP`,
-`PDM_VMBR1_IP`, `STEPCA_VMBR1_IP`, `VMBR1_DNSMASQ_IP`, and `JUMPHOST_VMBR1_IP`.
+`PDM_VMBR1_IP`, `STEPCA_VMBR1_IP`, `NTFY_VMBR1_IP`, `VMBR1_DNSMASQ_IP`, and `JUMPHOST_VMBR1_IP`.
 They are defaults in `compose.yml`; the prefix comes from `VMBR1_PREFIX`.
 
 On the PVE nodes, `post_start` runs `vmbr1.sh link` to build the runtime bridge,

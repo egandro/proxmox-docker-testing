@@ -1,6 +1,6 @@
-.PHONY: enforce-password pbs-guard start deploy-ca prepare stop clean mrproper ps logs check network cluster shared certs pbs pdm images ca-packages ca-packages-if-needed renew proxmox-monitoring-token
+.PHONY: enforce-password pbs-guard start deploy-ca prepare stop clean mrproper ps logs check network cluster shared certs pbs pdm ntfy images ca-packages ca-packages-if-needed renew proxmox-monitoring-token
 
-up: deploy-ca network cluster shared certs pbs pdm
+up: deploy-ca network cluster shared certs pbs pdm ntfy
 
 start: enforce-password
 	docker compose up -d
@@ -66,6 +66,10 @@ pbs: enforce-password
 # Register Proxmox Datacenter Manager with PVE and PBS.
 pdm: deploy-ca
 	./scripts/pdm.sh
+
+# Configure ntfy webhook notification targets in PVE and PBS.
+ntfy:
+	./scripts/ntfy.sh
 
 images:
 	$(MAKE) -f Makefile.images build-pve build-pbs build-pdm

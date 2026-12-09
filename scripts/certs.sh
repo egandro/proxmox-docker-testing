@@ -80,6 +80,11 @@ if [ "$(docker inspect -f '{{.State.Running}}' "$pdm_node" 2>/dev/null || true)"
   docker restart "$pdm_node" >/dev/null
 fi
 
+if [ "$(docker inspect -f '{{.State.Running}}' ntfy 2>/dev/null || true)" != "" ]; then
+  echo "==> ntfy (web certificate)"
+  docker compose restart ntfy
+fi
+
 docker compose restart "$pbs_node"
 
 for i in $(seq 1 60); do

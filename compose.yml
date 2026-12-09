@@ -190,6 +190,42 @@ services:
     privileged: true
     stop_grace_period: 2m
 
+  ntfy:
+    hostname: ntfy.${LAB_DOMAIN:-lab.home.arpa}
+    image: binwiederhier/ntfy:latest
+    container_name: ntfy
+    command: serve
+    dns_search:
+      - .
+    environment:
+      TZ: "UTC"
+      NTFY_BASE_URL: "https://ntfy.${LAB_DOMAIN:-lab.home.arpa}"
+      # HTTPS only, using the lab wildcard certificate from `make certs`.
+      NTFY_LISTEN_HTTP: "-"
+      NTFY_LISTEN_HTTPS: ":443"
+      NTFY_CERT_FILE: /certs/wildcard-fullchain.crt
+      NTFY_KEY_FILE: /certs/wildcard.key
+      NTFY_CACHE_FILE: /var/cache/ntfy/cache.db
+      NTFY_BEHIND_PROXY: "false"
+    networks:
+      default:
+        aliases:
+          - ntfy.${LAB_DOMAIN:-lab.home.arpa}
+      vmbr1:
+        ipv4_address: ${NTFY_VMBR1_IP:-172.16.173.17}
+    ports:
+      - "${NTFY_BIND_IP:-127.0.0.8}:${NTFY_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./storage/ntfy:/var/cache/ntfy
+      - ./step-ca/certs:/certs:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-check-certificate -q -O /dev/null https://localhost/v1/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    logging: *default-logging
+    restart: always
+
   jumphost:
     hostname: jump.${LAB_DOMAIN:-lab.home.arpa}
     build: ./jumphost

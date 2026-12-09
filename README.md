@@ -75,6 +75,8 @@ SSH is enabled by default. The host's `$HOME/.ssh/authorized_keys` is mounted
 unless `PROXMOX_AUTHORIZED_KEY` is set in `.env`. The jumphost can use a
 separate file via `JUMPHOST_AUTHORIZED_KEY`. See [doc/ssh.md](doc/ssh.md).
 
+Hint: an SSH config for lab hosts is in [doc/ssh.md](doc/ssh.md#hint).
+
 ## Defaults
 
 Cluster creation and PBS storage assignment are enabled by default. To disable
@@ -126,6 +128,7 @@ cp env.example .env
 - [Custom DNS records](doc/network.md#custom-dns-records)
 - [Cluster](doc/cluster.md)
 - [Storage](doc/storage.md)
+- [ntfy notifications](doc/ntfy.md)
 - [PBS](doc/pbs.md)
 - [Proxmox Datacenter Manager](doc/pdm.md)
 - [CA and certificates](doc/ca.md)

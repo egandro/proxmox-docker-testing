@@ -67,6 +67,15 @@ To disable SSH:
 SSH_ENABLE=N
 ```
 
+## Hint
+
+```sshconfig
+Host *.lab.home.arpa
+    StrictHostKeyChecking no
+    UserKnownHostsFile /dev/null
+    LogLevel ERROR
+```
+
 ## VM SSH keys
 
 VM keys are separate from `PROXMOX_AUTHORIZED_KEY`. Set them through the VM's

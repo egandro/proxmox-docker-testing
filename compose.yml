@@ -54,7 +54,7 @@ services:
       - ./scripts:/usr/local/bin/scripts:ro
       - *proxmox-authorized-key
     logging: *default-logging
-    restart: always
+    restart: unless-stopped
     privileged: true
     stop_grace_period: 2m
 
@@ -89,7 +89,7 @@ services:
       - ./scripts:/usr/local/bin/scripts:ro
       - *proxmox-authorized-key
     logging: *default-logging
-    restart: always
+    restart: unless-stopped
     privileged: true
     stop_grace_period: 2m
 
@@ -124,7 +124,7 @@ services:
       - ./scripts:/usr/local/bin/scripts:ro
       - *proxmox-authorized-key
     logging: *default-logging
-    restart: always
+    restart: unless-stopped
     privileged: true
     stop_grace_period: 2m
 
@@ -158,7 +158,7 @@ services:
       - ./scripts:/usr/local/bin/scripts:ro
       - *proxmox-authorized-key
     logging: *default-logging
-    restart: always
+    restart: unless-stopped
     stop_grace_period: 2m
 
   pdm:
@@ -186,7 +186,7 @@ services:
       - ./scripts:/usr/local/bin/scripts:ro
       - *proxmox-authorized-key
     logging: *default-logging
-    restart: always
+    restart: unless-stopped
     privileged: true
     stop_grace_period: 2m
 
@@ -224,7 +224,7 @@ services:
       timeout: 5s
       retries: 5
     logging: *default-logging
-    restart: always
+    restart: unless-stopped
 
   jumphost:
     hostname: jump.${LAB_DOMAIN:-lab.home.arpa}
@@ -257,7 +257,7 @@ services:
       - ./storage/jumphost:/config
       - *jumphost-authorized-key
     logging: *default-logging
-    restart: always
+    restart: unless-stopped
 
   dnsmasq:
     hostname: dnsmasq.${LAB_DOMAIN:-lab.home.arpa}
@@ -293,7 +293,7 @@ services:
       - ./dnsmasq/leases:/var/lib/dnsmasq
       - ${DNSMASQ_HOSTS_DIR:-./dnsmasq/hosts.d}:/etc/dnsmasq-hosts.d:ro
     logging: *default-logging
-    restart: always
+    restart: unless-stopped
 
   step-ca:
     hostname: ca.${LAB_DOMAIN:-lab.home.arpa}
@@ -320,7 +320,7 @@ services:
     volumes:
       - ./step-ca:/home/step
     logging: *default-logging
-    restart: always
+    restart: unless-stopped
 
 networks:
   vmbr1:

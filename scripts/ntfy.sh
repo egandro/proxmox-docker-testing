@@ -56,8 +56,8 @@ docker exec "$bootstrap" pvesh create /cluster/notifications/matchers \
   --name "$matcher" --target "$name" --comment "All notifications to ntfy"
 
 echo "==> $pbs_node (PBS webhook)"
-docker exec "$pbs_node" proxmox-backup-manager notification matcher remove "$matcher" >/dev/null 2>&1 || true
-docker exec "$pbs_node" proxmox-backup-manager notification endpoint webhook remove "$name" >/dev/null 2>&1 || true
+docker exec "$pbs_node" proxmox-backup-manager notification matcher delete "$matcher" >/dev/null 2>&1 || true
+docker exec "$pbs_node" proxmox-backup-manager notification endpoint webhook delete "$name" >/dev/null 2>&1 || true
 docker exec "$pbs_node" proxmox-backup-manager notification endpoint webhook create "$name" \
   --method post --url "$url" \
   --header "$ctype" \

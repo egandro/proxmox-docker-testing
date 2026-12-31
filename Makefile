@@ -1,4 +1,4 @@
-.PHONY: enforce-password pbs-guard start deploy-ca prepare stop clean mrproper ps logs check network cluster shared certs pbs pdm ntfy images ca-packages ca-packages-if-needed renew proxmox-monitoring-token
+.PHONY: enforce-password pbs-guard start deploy-ca prepare stop clean mrproper ps logs check network cluster shared certs pbs cephfs pdm ntfy images ca-packages ca-packages-if-needed renew proxmox-monitoring-token
 
 up: deploy-ca network cluster shared certs pbs pdm ntfy
 
@@ -65,6 +65,10 @@ certs:
 pbs: enforce-password
 	./scripts/pbs.sh
 
+# Create a lab CephFS backed by sparse files in /fakeloops (requires a PVE cluster).
+cephfs:
+	./scripts/cephfs.sh
+
 # Register Proxmox Datacenter Manager with PVE and PBS.
 pdm: deploy-ca
 	./scripts/pdm.sh
@@ -85,8 +89,10 @@ proxmox-monitoring-token:
 # use: sudo make clean
 clean:
 	-docker compose down
+	-@if command -v dmsetup >/dev/null 2>&1; then for dm in $$(dmsetup ls 2>/dev/null | awk '/^ceph--/ {print $$1}'); do dmsetup remove "$$dm" || true; done; fi
+	-@for dev in $$(losetup -a 2>/dev/null | awk -F': ' '/osd-pve[0-9]+\.img/ {print $$1}'); do losetup -d "$$dev" || true; done
 	# Keep step-ca, shared templates, ISOs, and PBS data.
-	rm -rf ./storage ./shared/images ./shared/import
+	rm -rf ./storage ./shared/images ./shared/import ./shared/fakeloops
 
 # use: sudo make mrproper
 mrproper:

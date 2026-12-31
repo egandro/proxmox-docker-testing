@@ -38,11 +38,15 @@ services:
           - pve1.${LAB_DOMAIN:-lab.home.arpa}
       vmbr1:
         ipv4_address: ${PVE1_VMBR1_IP:-172.16.173.11}
+    pre_start:
+      - command: /bin/bash /usr/local/bin/scripts/cephfs-loop.sh attach pve1
     post_start:
       - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE1_VMBR1_IP:-172.16.173.11}/${VMBR1_PREFIX:-24}
     environment:
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
+      CEPHFS_NODE: pve1
+      CEPHFS_LOOP_DEV: "${PVE1_CEPH_LOOP_DEV:-/dev/loop0}"
     ports:
       - "${PVE1_BIND_IP:-127.0.0.2}:${PVE1_HTTPS_PORT:-8006}:8006"
       - "${PVE1_BIND_IP:-127.0.0.2}:${PVE1_SSH_PORT:-2222}:22"
@@ -51,6 +55,8 @@ services:
       - ./storage/pve1/config:/var/lib/pve-cluster
       - ./storage/pve1/corosync:/etc/corosync
       - ./shared:/shared
+      - ./shared/fakeloops:/fakeloops
+      - /lib/modules:/lib/modules:ro
       - ./scripts:/usr/local/bin/scripts:ro
       - *proxmox-authorized-key
     logging: *default-logging
@@ -73,11 +79,15 @@ services:
           - pve2.${LAB_DOMAIN:-lab.home.arpa}
       vmbr1:
         ipv4_address: ${PVE2_VMBR1_IP:-172.16.173.12}
+    pre_start:
+      - command: /bin/bash /usr/local/bin/scripts/cephfs-loop.sh attach pve2
     post_start:
       - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE2_VMBR1_IP:-172.16.173.12}/${VMBR1_PREFIX:-24}
     environment:
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
+      CEPHFS_NODE: pve2
+      CEPHFS_LOOP_DEV: "${PVE2_CEPH_LOOP_DEV:-/dev/loop1}"
     ports:
       - "${PVE2_BIND_IP:-127.0.0.3}:${PVE2_HTTPS_PORT:-8006}:8006"
       - "${PVE2_BIND_IP:-127.0.0.3}:${PVE2_SSH_PORT:-2222}:22"
@@ -86,6 +96,8 @@ services:
       - ./storage/pve2/config:/var/lib/pve-cluster
       - ./storage/pve2/corosync:/etc/corosync
       - ./shared:/shared
+      - ./shared/fakeloops:/fakeloops
+      - /lib/modules:/lib/modules:ro
       - ./scripts:/usr/local/bin/scripts:ro
       - *proxmox-authorized-key
     logging: *default-logging
@@ -108,11 +120,15 @@ services:
           - pve3.${LAB_DOMAIN:-lab.home.arpa}
       vmbr1:
         ipv4_address: ${PVE3_VMBR1_IP:-172.16.173.13}
+    pre_start:
+      - command: /bin/bash /usr/local/bin/scripts/cephfs-loop.sh attach pve3
     post_start:
       - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE3_VMBR1_IP:-172.16.173.13}/${VMBR1_PREFIX:-24}
     environment:
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
+      CEPHFS_NODE: pve3
+      CEPHFS_LOOP_DEV: "${PVE3_CEPH_LOOP_DEV:-/dev/loop2}"
     ports:
       - "${PVE3_BIND_IP:-127.0.0.4}:${PVE3_HTTPS_PORT:-8006}:8006"
       - "${PVE3_BIND_IP:-127.0.0.4}:${PVE3_SSH_PORT:-2222}:22"
@@ -121,6 +137,8 @@ services:
       - ./storage/pve3/config:/var/lib/pve-cluster
       - ./storage/pve3/corosync:/etc/corosync
       - ./shared:/shared
+      - ./shared/fakeloops:/fakeloops
+      - /lib/modules:/lib/modules:ro
       - ./scripts:/usr/local/bin/scripts:ro
       - *proxmox-authorized-key
     logging: *default-logging

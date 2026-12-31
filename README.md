@@ -117,6 +117,7 @@ cp env.example .env
 | `make ca-packages` | Rebuild the CA `.deb` and `.apk` packages (skipped automatically by `make up`/`make deploy-ca` when current) |
 | `make proxmox-monitoring-token` | Create/refresh the read-only PVE token for Proxmox monitoring |
 | `make pbs` | Assign PBS storage |
+| `make cephfs` | Create experimental file-backed CephFS (requires a PVE cluster) |
 | `make pdm` | Register PDM with the PVE cluster/PBS |
 | `sudo make clean` | Remove `./storage`, `./shared/images`, and `./shared/import` |
 | `sudo make mrproper` | Remove `./storage` and `./shared` entirely |
@@ -130,6 +131,7 @@ cp env.example .env
 - [Storage](doc/storage.md)
 - [ntfy notifications](doc/ntfy.md)
 - [PBS](doc/pbs.md)
+- [CephFS](doc/cephfs.md)
 - [Proxmox Datacenter Manager](doc/pdm.md)
 - [CA and certificates](doc/ca.md)
 - [Jump host](doc/jumphost.md)

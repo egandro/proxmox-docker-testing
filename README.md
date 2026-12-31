@@ -21,8 +21,9 @@ make up
 
 `make up` enforces `.env` and generates strong passwords when empty.
 
-`make up` runs `deploy-ca`, `network`, `cluster`, `shared`, `certs`, `pbs`, and
-`pdm`.
+`make up` runs `deploy-ca`, `network`, `cluster` (PVE cluster + `local-zfs` local
+folder storage), `certs`, `pbs`, and `pdm`.
+Then `make cephfs` creates CephFS + the shared RBD storage `ceph`.
 
 ## Access
 
@@ -110,8 +111,7 @@ cp env.example .env
 | `make ps` / `make logs` | Inspect containers |
 | `make check` | Run shellcheck, hadolint, YAML, and Compose checks in Docker |
 | `make network` | Configure `vmbr1` on the PVE nodes |
-| `make cluster` | Create/join the PVE cluster |
-| `make shared` | Add the shared directory storage |
+| `make cluster` | Create/join the PVE cluster and add `local-zfs` folder storage |
 | `make certs` | Issue and install the wildcard certificate |
 | `make renew` | Renew the wildcard certificate |
 | `make ca-packages` | Rebuild the CA `.deb` and `.apk` packages (skipped automatically by `make up`/`make deploy-ca` when current) |
@@ -119,8 +119,8 @@ cp env.example .env
 | `make pbs` | Assign PBS storage |
 | `make cephfs` | Create experimental file-backed CephFS (requires a PVE cluster) |
 | `make pdm` | Register PDM with the PVE cluster/PBS |
-| `sudo make clean` | Remove `./storage`, `./shared/images`, and `./shared/import` |
-| `sudo make mrproper` | Remove `./storage` and `./shared` entirely |
+| `sudo make clean` | Remove PVE/PDM/jumphost/ntfy state, `fakeloops`, and `local-zfs-pve*` (keeps PBS and Talos images) |
+| `sudo make mrproper` | Remove `./storage` and `./step-ca` entirely |
 
 ## Documentation
 

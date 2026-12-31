@@ -23,6 +23,8 @@ ceph_repository="${CEPH_REPOSITORY:-no-subscription}"
 ceph_network="${CEPH_NETWORK:-${VMBR1_SUBNET:-172.16.173.0/24}}"
 pool_size="${CEPH_POOL_SIZE:-2}"
 pool_min_size="${CEPH_POOL_MIN_SIZE:-1}"
+rbd_pool="${CEPH_RBD_POOL:-vms}"
+rbd_store="${CEPH_RBD_STORAGE:-ceph}"
 
 ceph_release_major() {
   case "$1" in
@@ -201,13 +203,13 @@ fi
 
 for node in "${node_list[@]}"; do
   loop_dev="$(node_loop_dev "$node")"
-  img="/fakeloops/osd-${node}.img"
+  img="/storage/fakeloops/osd-${node}.img"
 
   echo "==> $node: preparing file-backed OSD $img"
   docker exec "$node" sh -c '
     img="$1"
     size="$2"
-    mkdir -p /fakeloops
+    mkdir -p /storage/fakeloops
     if [ ! -e "$img" ]; then
       truncate -s "$size" "$img"
     fi
@@ -282,6 +284,22 @@ for pool in "${cephfs_name}_data" "${cephfs_name}_metadata"; do
   docker exec "$bootstrap" ceph osd pool set "$pool" min_size "$pool_min_size" >/dev/null
 done
 
+if docker exec "$bootstrap" ceph osd pool ls 2>/dev/null | grep -Fxq "$rbd_pool"; then
+  echo "==> RBD pool $rbd_pool already exists"
+else
+  echo "==> creating RBD pool $rbd_pool"
+  docker exec "$bootstrap" pveceph pool create "$rbd_pool" \
+    --size "$pool_size" --min_size "$pool_min_size" --pg_num "$pg_num"
+fi
+
+if docker exec "$bootstrap" pvesm status --storage "$rbd_store" >/dev/null 2>&1; then
+  echo "==> PVE storage $rbd_store already exists"
+else
+  echo "==> adding PVE RBD storage $rbd_store (pool $rbd_pool)"
+  docker exec "$bootstrap" pvesm add rbd "$rbd_store" --pool "$rbd_pool" --content images,rootdir
+fi
+
 docker exec "$bootstrap" ceph -s
 docker exec "$bootstrap" ceph fs status "$cephfs_name" || true
 docker exec "$bootstrap" pvesm status --storage "$cephfs_name" || true
+docker exec "$bootstrap" pvesm status --storage "$rbd_store" || true

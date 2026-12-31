@@ -54,8 +54,9 @@ services:
       - ./storage/pve1/data:/var/lib/vz
       - ./storage/pve1/config:/var/lib/pve-cluster
       - ./storage/pve1/corosync:/etc/corosync
-      - ./shared:/shared
-      - ./shared/fakeloops:/fakeloops
+      - ./storage/fakeloops:/storage/fakeloops
+      - ./storage/talos-images:/storage/talos-images
+      - ./storage/local-zfs-pve1:/storage/local-zfs
       - /lib/modules:/lib/modules:ro
       - ./scripts:/usr/local/bin/scripts:ro
       - *proxmox-authorized-key
@@ -95,8 +96,9 @@ services:
       - ./storage/pve2/data:/var/lib/vz
       - ./storage/pve2/config:/var/lib/pve-cluster
       - ./storage/pve2/corosync:/etc/corosync
-      - ./shared:/shared
-      - ./shared/fakeloops:/fakeloops
+      - ./storage/fakeloops:/storage/fakeloops
+      - ./storage/talos-images:/storage/talos-images
+      - ./storage/local-zfs-pve2:/storage/local-zfs
       - /lib/modules:/lib/modules:ro
       - ./scripts:/usr/local/bin/scripts:ro
       - *proxmox-authorized-key
@@ -136,8 +138,9 @@ services:
       - ./storage/pve3/data:/var/lib/vz
       - ./storage/pve3/config:/var/lib/pve-cluster
       - ./storage/pve3/corosync:/etc/corosync
-      - ./shared:/shared
-      - ./shared/fakeloops:/fakeloops
+      - ./storage/fakeloops:/storage/fakeloops
+      - ./storage/talos-images:/storage/talos-images
+      - ./storage/local-zfs-pve3:/storage/local-zfs
       - /lib/modules:/lib/modules:ro
       - ./scripts:/usr/local/bin/scripts:ro
       - *proxmox-authorized-key
@@ -171,8 +174,8 @@ services:
     tmpfs:
       - /run
     volumes:
-      - ./shared/pbs/config:/etc/proxmox-backup
-      - ./shared/pbs/data:/var/lib/proxmox-backup
+      - ./storage/pbs/config:/etc/proxmox-backup
+      - ./storage/pbs/data:/var/lib/proxmox-backup
       - ./scripts:/usr/local/bin/scripts:ro
       - *proxmox-authorized-key
     logging: *default-logging

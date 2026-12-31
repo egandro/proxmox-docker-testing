@@ -1,58 +1,48 @@
 # Storage
 
-## Shared directory storage
-
-`./shared` is mounted at `/shared` on all three PVE nodes.
-
-```bash
-make shared
-```
-
-The target waits for PVE on each node, then adds the `shared` directory storage
-with:
+Everything the lab persists lives under `./storage` (gitignored):
 
 ```text
-iso,vztmpl,backup,images,rootdir,import,snippets
+./storage/pve1/              pve1 container state (/var/lib/vz, pmxcfs, corosync)
+./storage/pve2/              pve2 container state
+./storage/pve3/              pve3 container state
+./storage/fakeloops/         Ceph OSD backing files (osd-pveX.img)
+./storage/local-zfs-pve1/      local folder storage for pve1
+./storage/local-zfs-pve2/      local folder storage for pve2
+./storage/local-zfs-pve3/      local folder storage for pve3
+./storage/talos-images/      downloaded Talos images (TALOS_TEMPLATE_IMAGE_DIR)
+./storage/pbs/{config,data}  Proxmox Backup Server config + datastore
+./storage/pdm/               Proxmox Datacenter Manager state
+./storage/jumphost/          jump host config
+./storage/ntfy/              ntfy cache
 ```
 
-It is idempotent: if the storage exists, the content types are updated.
+Each PVE node mounts `./storage/fakeloops` at `/storage/fakeloops`,
+`./storage/talos-images` at `/storage/talos-images`, and its own
+`./storage/local-zfs-pveX` at `/storage/local-zfs`.
 
-Use `shared` for VM disks, ISOs, container templates, imports, backups, and
-snippets.
+## Per-PVE folder storage
 
-## PVE local state
+`/storage/local-zfs` inside each PVE node is a plain local directory bind-mounted
+from `./storage/local-zfs-pveX` (no ZFS/loop device). `make cluster` registers it
+as Proxmox directory storage `local-zfs` (`images,rootdir`). Talos VM boot disks
+clone here and stay local to that node.
 
-The PVE node data and local PVE state live under:
+## CephFS + RBD backing files
 
-```text
-./storage/pve1
-./storage/pve2
-./storage/pve3
-```
+The file-backed Ceph OSDs live in `./storage/fakeloops/osd-pveX.img`, attached
+to `/dev/loop0`–`/dev/loop2` inside the nodes. `make cephfs` creates CephFS
+storage `cephfs` (ISOs/templates/backups) and the shared RBD pool `vms`
+exposed to Proxmox as storage `ceph` (`images,rootdir`) for VM disks. See
+[cephfs.md](cephfs.md).
 
-This includes each node's local `local` storage and PVE cluster state.
+## PBS
 
-The jumphost config lives under `./storage/jumphost`.
-Proxmox Datacenter Manager state lives under `./storage/pdm`.
-The step-ca state lives under `./step-ca`. Public artifacts are in
-`./step-ca/public`; the wildcard certificate/key are in `./step-ca/certs`; the
-Debian web certificate package is in `./step-ca/web` (private).
-
-```text
-./step-ca/public/root_ca.crt
-./step-ca/public/lab-ca-certificates.deb
-./step-ca/public/lab-ca-certificates.apk
-./step-ca/public/lab-ca-certificates.pkg.tar.zst
-./step-ca/web/lab-proxmox-web-certificates.deb
-```
-
-## PBS data
-
-PBS config and data live under `./shared/pbs` so they survive `make clean`:
+PBS config and data live under `./storage/pbs` so they survive `make clean`:
 
 ```text
-./shared/pbs/config
-./shared/pbs/data
+./storage/pbs/config
+./storage/pbs/data
 ```
 
 The datastore is named `data`. See [pbs.md](pbs.md).
@@ -61,16 +51,10 @@ The datastore is named `data`. See [pbs.md](pbs.md).
 
 `sudo make clean`:
 
-- stops the Compose stack,
-- removes `./storage`,
-- removes `./shared/images`,
-- removes `./shared/import`,
-- keeps `./step-ca`, shared templates, ISOs, and `./shared/pbs`.
-
-`sudo make clean` therefore removes PDM state along with `./storage` and keeps
-the root CA, wildcard, CA packages, PBS datastore, and shared ISO/template
-content. Use `sudo` because `./storage` and
-some shared directories are root-owned.
+- stops the Compose stack and disconnects/removes `pve-cluster_vmbr1`,
+- removes `./storage/pve1`, `pve2`, `pve3`, `pdm`, `jumphost`, `ntfy`,
+  `fakeloops`, and `local-zfs-pve*`,
+- keeps `./step-ca`, `./storage/pbs`, and `./storage/talos-images`.
 
 For a full reset:
 
@@ -78,5 +62,5 @@ For a full reset:
 sudo make mrproper
 ```
 
-This removes `./storage`, `./shared`, and `./step-ca` entirely, including PBS
-data and the root CA.
+This removes `./storage` and `./step-ca` entirely, including PBS data and the
+root CA.

@@ -19,7 +19,7 @@ if [ -z "$loop_dev" ]; then
   esac
 fi
 
-img="/fakeloops/osd-${node}.img"
+img="/storage/fakeloops/osd-${node}.img"
 
 # Not provisioned: do nothing on normal container starts.
 [ -f "$img" ] || exit 0

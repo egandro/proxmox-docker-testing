@@ -8,7 +8,7 @@ Proxmox Backup Server runs alongside the PVE nodes.
 - SSH: `ssh root@pbs.lab.home.arpa` (`22`)
 - Loopback fallback: `ssh -p 2222 root@127.0.0.5`
 - Network: default Docker network and `vmbr1` (`172.16.173.14`, `PBS_VMBR1_IP`)
-- Data and config: `./shared/pbs`
+- Data and config: `./storage/pbs`
 - Datastore: `data`
 
 The datastore is accessed through the PBS API. It is not mounted into the PVE

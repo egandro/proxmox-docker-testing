@@ -1,4 +1,4 @@
-.PHONY: enforce-password pbs-guard start deploy-ca prepare stop clean mrproper ps logs check network cluster shared certs pbs cephfs pdm ntfy images ca-packages ca-packages-if-needed renew proxmox-monitoring-token
+.PHONY: enforce-password pbs-guard start deploy-ca prepare stop clean mrproper ps logs check network cluster shared certs pbs cephfs cephfs-k8s-key pdm ntfy images ca-packages ca-packages-if-needed renew proxmox-monitoring-token
 
 up: deploy-ca network cluster shared certs pbs pdm ntfy
 
@@ -68,6 +68,10 @@ pbs: enforce-password
 # Create a lab CephFS backed by sparse files in /fakeloops (requires a PVE cluster).
 cephfs:
 	./scripts/cephfs.sh
+
+# Create/update the CephX user/key for ceph-csi and print the Kubernetes Secret.
+cephfs-k8s-key:
+	@./scripts/cephfs-k8s-key.sh $(if $(ROTATE),--rotate) $(NODE)
 
 # Register Proxmox Datacenter Manager with PVE and PBS.
 pdm: deploy-ca

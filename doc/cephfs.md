@@ -35,3 +35,28 @@ PVE container reattaches existing images automatically on container start;
 The OSDs are on loop devices backed by files on one host filesystem. This is
 for lab use only; it provides no real redundancy. `make clean` removes
 `./shared/fakeloops` along with `./storage`.
+
+## Kubernetes (ceph-csi) key
+
+ceph-csi mounts CephFS directly from the pods/nodes; it needs a CephX user/key,
+not a Proxmox API token. `make cephfs-k8s-key` runs inside the first PVE
+container:
+
+```bash
+make cephfs-k8s-key
+# optionally: make cephfs-k8s-key ROTATE=1 NODE=pve2
+```
+
+It runs `ceph fs authorize cephfs client.kubernetes / rw` (override with
+`CEPHFS_NAME`, `CEPH_K8S_USER`, `CEPH_K8S_PATH`; use `/` for dynamic
+provisioning or a path such as `/foo` to restrict it) and prints a Kubernetes
+Secret with base64 `data` fields `adminID`/`adminKey` and `userID`/`userKey`
+(`CEPH_K8S_SECRET` / `CEPH_K8S_NAMESPACE`, defaults `cephfs-secret`/`default`):
+
+```bash
+make cephfs-k8s-key | kubectl apply -f -
+```
+
+`make cephfs-k8s-key ROTATE=1` deletes and recreates the CephX key before
+printing the updated Secret (re-apply it and restart ceph-csi pods if it is
+already in use).

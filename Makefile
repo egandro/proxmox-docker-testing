@@ -59,9 +59,9 @@ network:
 cluster:
 	./scripts/create-cluster.sh
 	@if docker exec pve1 pvesm status --storage local-zfs >/dev/null 2>&1; then \
-		docker exec pve1 pvesm set local-zfs --content images,rootdir; \
+		docker exec pve1 pvesm set local-zfs --content images,rootdir,backup,iso,vztmpl,snippets; \
 	else \
-		docker exec pve1 pvesm add dir local-zfs --path /storage/local-zfs --content images,rootdir; \
+		docker exec pve1 pvesm add dir local-zfs --path /storage/local-zfs --content images,rootdir,backup,iso,vztmpl,snippets; \
 	fi
 
 certs:

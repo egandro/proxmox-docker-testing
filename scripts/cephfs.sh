@@ -63,14 +63,14 @@ done
 
 if ! cluster_status="$(docker exec "$bootstrap" pvecm status 2>/dev/null)" \
   || ! grep -Eq 'Quorate:[[:space:]]+Yes' <<< "$cluster_status"; then
-  echo "CephFS requires a quorate PVE cluster; run 'make up' or 'make cluster' first." >&2
+  echo "CephFS requires a quorate PVE cluster; run 'make up' or 'make pve-cluster' first." >&2
   exit 1
 fi
 
 cluster_nodes="$(docker exec "$bootstrap" pvecm nodes 2>/dev/null)"
 for node in "${node_list[@]}"; do
   if ! grep -Eq "[[:space:]]${node}([[:space:]]|$)" <<< "$cluster_nodes"; then
-    echo "PVE node $node is not part of the cluster; run 'make up' or 'make cluster' first." >&2
+    echo "PVE node $node is not part of the cluster; run 'make up' or 'make pve-cluster' first." >&2
     exit 1
   fi
 done

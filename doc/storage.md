@@ -24,7 +24,7 @@ Each PVE node mounts `./storage/fakeloops` at `/storage/fakeloops`,
 ## Per-PVE folder storage
 
 `/storage/local-zfs` inside each PVE node is a plain local directory bind-mounted
-from `./storage/local-zfs-pveX` (no ZFS/loop device). `make cluster` registers it
+from `./storage/local-zfs-pveX` (no ZFS/loop device). `make pve-cluster` registers it
 as Proxmox directory storage `local-zfs` (`images,rootdir,backup,iso,vztmpl,snippets`).
 Talos VM boot disks clone here and stay local to that node; it can also hold
 backups, ISOs, and container templates.

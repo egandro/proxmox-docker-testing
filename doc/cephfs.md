@@ -1,7 +1,7 @@
 # CephFS
 
 Experimental lab CephFS using sparse files as loop-backed OSDs. It requires a
-running PVE cluster; create the cluster first with `make up` or `make cluster`.
+running PVE cluster; create the cluster first with `make up` or `make pve-cluster`.
 
 ```bash
 make cephfs

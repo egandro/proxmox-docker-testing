@@ -115,7 +115,7 @@ cp env.example .env
 | `make ps` / `make logs` | Inspect containers |
 | `make check` | Run shellcheck, hadolint, YAML, and Compose checks in Docker |
 | `make network` | Configure `vmbr1` on the PVE nodes |
-| `make cluster` | Create/join the PVE cluster and add `local-zfs` folder storage |
+| `make pve-cluster` | Create/join the PVE cluster and add `local-zfs` folder storage |
 | `make certs` | Issue and install the wildcard certificate |
 | `make renew` | Renew the wildcard certificate |
 | `make ca-packages` | Rebuild the CA `.deb` and `.apk` packages (skipped automatically by `make up`/`make deploy-ca` when current) |

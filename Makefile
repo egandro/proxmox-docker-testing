@@ -1,6 +1,6 @@
-.PHONY: enforce-password pbs-guard start deploy-ca prepare stop teardown clean mrproper ps logs check network cluster certs pbs cephfs pdm ntfy images ca-packages ca-packages-if-needed renew proxmox-monitoring-token
+.PHONY: enforce-password pbs-guard start deploy-ca prepare stop teardown clean mrproper ps logs check network pve-cluster certs pbs cephfs pdm ntfy images ca-packages ca-packages-if-needed renew proxmox-monitoring-token
 
-up: deploy-ca network cluster certs pbs pdm ntfy
+up: deploy-ca network pve-cluster certs pbs pdm ntfy
 
 start: enforce-password
 	@docker volume create capmox-registry-data >/dev/null
@@ -55,8 +55,8 @@ pbs-guard:
 network:
 	./scripts/vmbr1.sh host
 
-cluster:
-	./scripts/create-cluster.sh
+pve-cluster:
+	./scripts/pve-cluster.sh
 	@if docker exec pve1 pvesm status --storage local-zfs >/dev/null 2>&1; then \
 		docker exec pve1 pvesm set local-zfs --content images,rootdir,backup,iso,vztmpl,snippets; \
 	else \

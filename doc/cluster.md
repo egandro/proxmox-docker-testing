@@ -16,7 +16,7 @@ PVE_NODES="pve1 pve2 pve3"
 Run:
 
 ```bash
-make cluster
+make pve-cluster
 ```
 
 or let `make up` run the cluster step after `make network`.

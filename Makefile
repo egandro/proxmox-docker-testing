@@ -19,8 +19,10 @@ ca-packages-if-needed: prepare
 	docker compose up -d step-ca
 	./scripts/build-ca-packages.sh
 
+# Stop containers without removing them so in-container state (CA trust,
+# certificates) survives; use `make clean`/`make mrproper` to tear down.
 stop:
-	docker compose down
+	docker compose stop
 
 check:
 	./scripts/check.sh

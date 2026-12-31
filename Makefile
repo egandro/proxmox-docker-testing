@@ -4,6 +4,7 @@ up: deploy-ca network cluster shared certs pbs pdm ntfy
 
 start: enforce-password
 	docker compose up -d
+	-@if docker container inspect capmox-bugfix-registry >/dev/null 2>&1; then docker start capmox-bugfix-registry >/dev/null 2>&1 || true; fi
 
 deploy-ca: ca-packages-if-needed
 	docker compose up -d
@@ -23,6 +24,7 @@ ca-packages-if-needed: prepare
 # certificates) survives; use `make clean`/`make mrproper` to tear down.
 stop:
 	docker compose stop
+	-@if docker container inspect capmox-bugfix-registry >/dev/null 2>&1; then docker stop capmox-bugfix-registry >/dev/null 2>&1 || true; fi
 
 check:
 	./scripts/check.sh
@@ -52,6 +54,7 @@ pbs-guard:
 
 network:
 	./scripts/vmbr1.sh host
+	-@if docker container inspect capmox-bugfix-registry >/dev/null 2>&1; then docker network connect --ip 172.16.173.250 pve-cluster_vmbr1 capmox-bugfix-registry >/dev/null 2>&1 || true; fi
 
 cluster:
 	./scripts/create-cluster.sh
@@ -89,14 +92,20 @@ proxmox-monitoring-token:
 # use: sudo make clean
 clean:
 	-docker compose down
+	-@for c in $$(docker network inspect pve-cluster_vmbr1 --format '{{range .Containers}}{{.Name}} {{end}}' 2>/dev/null); do docker network disconnect -f pve-cluster_vmbr1 "$$c" >/dev/null 2>&1 || true; done
+	-@docker network rm pve-cluster_vmbr1 >/dev/null 2>&1 || true
 	-@if command -v dmsetup >/dev/null 2>&1; then for dm in $$(dmsetup ls 2>/dev/null | awk '/^ceph--/ {print $$1}'); do dmsetup remove "$$dm" || true; done; fi
 	-@for dev in $$(losetup -a 2>/dev/null | awk -F': ' '/osd-pve[0-9]+\.img/ {print $$1}'); do losetup -d "$$dev" || true; done
+	@if command -v chattr >/dev/null 2>&1; then chattr -R -i ./shared ./storage 2>/dev/null || true; fi
 	# Keep step-ca, shared templates, ISOs, and PBS data.
 	rm -rf ./storage ./shared/images ./shared/import ./shared/fakeloops
 
 # use: sudo make mrproper
 mrproper:
 	-docker compose down
+	-@for c in $$(docker network inspect pve-cluster_vmbr1 --format '{{range .Containers}}{{.Name}} {{end}}' 2>/dev/null); do docker network disconnect -f pve-cluster_vmbr1 "$$c" >/dev/null 2>&1 || true; done
+	-@docker network rm pve-cluster_vmbr1 >/dev/null 2>&1 || true
+	@if command -v chattr >/dev/null 2>&1; then chattr -R -i ./storage ./shared 2>/dev/null || true; fi
 	rm -rf ./storage ./shared ./step-ca
 
 ps:

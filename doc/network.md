@@ -4,7 +4,8 @@
 
 1. Your workstation has an IP, for example `192.168.1.10`.
 2. Docker Compose creates the internal service network for `pve1`, `pve2`,
-   `pve3`, `dnsmasq`, `pbs`, `pdm`, `jumphost`, `step-ca`, and `ntfy`.
+   `pve3`, `dnsmasq`, `pbs`, `pdm`, `jumphost`, `step-ca`, `ntfy`, and
+   `capmox-bugfix-registry`.
 3. `pve1`, `pve2`, and `pve3` create `vmbr0` for NATed, isolated VMs. This is a
    feature of the PVE Docker image.
 4. `vmbr1` is the `172.16.173.0/24` shared overlay across all PVE hosts. VMs can be
@@ -30,7 +31,7 @@ docker compose
   +-- vmbr1 (shared overlay across pve1/2/3)  <-- routed to your workstation
         pve1 .11  pve2 .12  pve3 .13  pbs .14  pdm .15
         step-ca .16  ntfy .17
-        dnsmasq .10  jumphost .20
+        dnsmasq .10  jumphost .20  capmox-bugfix-registry .250
         VMs with a vmbr1 NIC: .100-.199 (DHCP; no gateway injected)
         dnsmasq serves DNS; jumphost resolves every vmbr1 VM by name
 ```
@@ -149,10 +150,12 @@ on `vmbr1`:
 | `ntfy` | `172.16.173.17/24` |
 | `dnsmasq` | `172.16.173.10/24` |
 | `jumphost` | `172.16.173.20/24` |
+| `capmox-bugfix-registry` | `172.16.173.250/24` |
 
 The subnet defaults to `172.16.173.0/24` (`VMBR1_SUBNET`). The addresses come from
 `PVE1_VMBR1_IP`, `PVE2_VMBR1_IP`, `PVE3_VMBR1_IP`, `PBS_VMBR1_IP`,
-`PDM_VMBR1_IP`, `STEPCA_VMBR1_IP`, `NTFY_VMBR1_IP`, `VMBR1_DNSMASQ_IP`, and `JUMPHOST_VMBR1_IP`.
+`PDM_VMBR1_IP`, `STEPCA_VMBR1_IP`, `NTFY_VMBR1_IP`, `VMBR1_DNSMASQ_IP`, `JUMPHOST_VMBR1_IP`, and
+`CAPMOX_REGISTRY_VMBR1_IP`.
 They are defaults in `compose.yml`; the prefix comes from `VMBR1_PREFIX`.
 
 On the PVE nodes, `post_start` runs `vmbr1.sh link` to build the runtime bridge,

@@ -85,6 +85,11 @@ if [ "$(docker inspect -f '{{.State.Running}}' ntfy 2>/dev/null || true)" != "" 
   docker compose restart ntfy
 fi
 
+if [ "$(docker inspect -f '{{.State.Running}}' capmox-bugfix-registry 2>/dev/null || true)" = "true" ]; then
+  echo "==> capmox-bugfix-registry (web certificate)"
+  docker compose restart capmox-bugfix-registry
+fi
+
 docker compose restart "$pbs_node"
 
 for i in $(seq 1 60); do

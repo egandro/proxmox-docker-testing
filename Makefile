@@ -3,8 +3,8 @@
 up: deploy-ca network cluster certs pbs pdm ntfy
 
 start: enforce-password
+	@docker volume create capmox-registry-data >/dev/null
 	docker compose up -d
-	-@if docker container inspect capmox-bugfix-registry >/dev/null 2>&1; then docker start capmox-bugfix-registry >/dev/null 2>&1 || true; fi
 
 deploy-ca: ca-packages-if-needed
 	docker compose up -d
@@ -24,7 +24,6 @@ ca-packages-if-needed: prepare
 # certificates) survives; use `make clean`/`make mrproper` to tear down.
 stop:
 	docker compose stop
-	-@if docker container inspect capmox-bugfix-registry >/dev/null 2>&1; then docker stop capmox-bugfix-registry >/dev/null 2>&1 || true; fi
 
 check:
 	./scripts/check.sh
@@ -36,6 +35,7 @@ enforce-password:
 	@./scripts/enforce-password.sh
 
 prepare: enforce-password pbs-guard
+	@docker volume create capmox-registry-data >/dev/null
 	@docker run --rm --user 0:0 \
 		-v "$(CURDIR)/step-ca:/step-ca" \
 		--entrypoint /bin/bash smallstep/step-ca:latest \
@@ -54,7 +54,6 @@ pbs-guard:
 
 network:
 	./scripts/vmbr1.sh host
-	-@if docker container inspect capmox-bugfix-registry >/dev/null 2>&1; then docker network connect --ip 172.16.173.250 pve-cluster_vmbr1 capmox-bugfix-registry >/dev/null 2>&1 || true; fi
 
 cluster:
 	./scripts/create-cluster.sh

@@ -343,9 +343,30 @@ services:
     logging: *default-logging
     restart: unless-stopped
 
+  capmox-bugfix-registry:
+    image: registry:2
+    container_name: capmox-bugfix-registry
+    environment:
+      REGISTRY_HTTP_ADDR: 0.0.0.0:5000
+      REGISTRY_HTTP_TLS_CERTIFICATE: /certs/wildcard-fullchain.crt
+      REGISTRY_HTTP_TLS_KEY: /certs/wildcard.key
+    networks:
+      default: {}
+      vmbr1:
+        ipv4_address: ${CAPMOX_REGISTRY_VMBR1_IP:-172.16.173.250}
+    volumes:
+      - ./step-ca/certs:/certs:ro
+      - capmox-registry-data:/var/lib/registry
+    logging: *default-logging
+    restart: unless-stopped
+
 networks:
   vmbr1:
     internal: true
     ipam:
       config:
         - subnet: "${VMBR1_SUBNET:-172.16.173.0/24}"
+
+volumes:
+  capmox-registry-data:
+    external: true

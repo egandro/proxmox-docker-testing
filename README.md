@@ -78,6 +78,10 @@ separate file via `JUMPHOST_AUTHORIZED_KEY`. See [doc/ssh.md](doc/ssh.md).
 
 Hint: an SSH config for lab hosts is in [doc/ssh.md](doc/ssh.md#hint).
 
+A local TLS registry container, `capmox-bugfix-registry`, listens on `vmbr1`
+at `172.16.173.250:5000`. It serves the CAPMOX bugfix image for `talos-test`;
+TLS uses the lab wildcard certificate from `make certs`.
+
 ## Defaults
 
 Cluster creation and PBS storage assignment are enabled by default. To disable

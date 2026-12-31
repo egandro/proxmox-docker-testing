@@ -46,6 +46,7 @@ if [ -n "$attached" ] && [ "$attached" != "$loop_dev" ]; then
   exit 1
 fi
 
+lvm_config="activation/udev_sync=0 activation/udev_rules=0"
 loop_name="${loop_dev##*/}"
 backing=""
 if [ -r "/sys/block/${loop_name}/loop/backing_file" ]; then
@@ -55,6 +56,12 @@ fi
 if [ -n "$backing" ]; then
   basename="${img##*/}"
   if [[ "$backing" == *"(deleted)" ]]; then
+    # Deactivate any stale LVM volume group still holding the loop device.
+    vg="$(pvs --config "$lvm_config" --noheadings -o vg_name "$loop_dev" 2>/dev/null \
+      | head -1 | tr -d '[:space:]' || true)"
+    if [ -n "$vg" ]; then
+      vgchange -an --config "$lvm_config" "$vg" >/dev/null 2>&1 || true
+    fi
     losetup -d "$loop_dev" || true
   elif [ "$backing" = "$img" ] || [ "$backing" = "/$basename" ] \
     || [ "$backing" = "$basename" ] || [[ "$backing" == *"/$basename" ]]; then
@@ -71,7 +78,6 @@ fi
 
 # The container has no udev; activate any existing LVM volume group and create
 # its /dev nodes/links ourselves so ceph-volume can activate the OSD.
-lvm_config="activation/udev_sync=0 activation/udev_rules=0"
 if command -v vgchange >/dev/null 2>&1; then
   vgchange -ay --config "$lvm_config" >/dev/null 2>&1 || true
   vgmknodes --config "$lvm_config" >/dev/null 2>&1 || true

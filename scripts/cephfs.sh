@@ -284,7 +284,8 @@ for pool in "${cephfs_name}_data" "${cephfs_name}_metadata"; do
   docker exec "$bootstrap" ceph osd pool set "$pool" min_size "$pool_min_size" >/dev/null
 done
 
-if docker exec "$bootstrap" ceph osd pool ls 2>/dev/null | grep -Fxq "$rbd_pool"; then
+rbd_pools="$(docker exec "$bootstrap" ceph osd pool ls 2>/dev/null || true)"
+if grep -Fxq "$rbd_pool" <<< "$rbd_pools"; then
   echo "==> RBD pool $rbd_pool already exists"
 else
   echo "==> creating RBD pool $rbd_pool"

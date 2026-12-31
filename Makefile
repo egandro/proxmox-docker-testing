@@ -1,4 +1,4 @@
-.PHONY: enforce-password pbs-guard start deploy-ca prepare stop clean mrproper ps logs check network cluster certs pbs cephfs pdm ntfy images ca-packages ca-packages-if-needed renew proxmox-monitoring-token
+.PHONY: enforce-password pbs-guard start deploy-ca prepare stop teardown clean mrproper ps logs check network cluster certs pbs cephfs pdm ntfy images ca-packages ca-packages-if-needed renew proxmox-monitoring-token
 
 up: deploy-ca network cluster certs pbs pdm ntfy
 
@@ -91,23 +91,21 @@ renew: certs
 proxmox-monitoring-token:
 	./scripts/create-token.sh pve1 monitoring
 
-# use: sudo make clean
-clean:
+teardown:
 	-docker compose down
 	-@for c in $$(docker network inspect pve-cluster_vmbr1 --format '{{range .Containers}}{{.Name}} {{end}}' 2>/dev/null); do docker network disconnect -f pve-cluster_vmbr1 "$$c" >/dev/null 2>&1 || true; done
 	-@docker network rm pve-cluster_vmbr1 >/dev/null 2>&1 || true
 	-@if command -v dmsetup >/dev/null 2>&1; then for dm in $$(dmsetup ls 2>/dev/null | awk '/^ceph--/ {print $$1}'); do dmsetup remove "$$dm" || true; done; fi
 	-@for dev in $$(losetup -a 2>/dev/null | awk -F': ' '/osd-pve[0-9]+\.img/ {print $$1}'); do losetup -d "$$dev" || true; done
 	@if command -v chattr >/dev/null 2>&1; then chattr -R -i ./storage 2>/dev/null || true; fi
+
+# use: sudo make clean
+clean: teardown
 	# Keep step-ca, ./storage/pbs and downloaded Talos images.
 	rm -rf ./storage/pve1 ./storage/pve2 ./storage/pve3 ./storage/pdm ./storage/jumphost ./storage/ntfy ./storage/fakeloops ./storage/local-zfs-pve*
 
 # use: sudo make mrproper
-mrproper:
-	-docker compose down
-	-@for c in $$(docker network inspect pve-cluster_vmbr1 --format '{{range .Containers}}{{.Name}} {{end}}' 2>/dev/null); do docker network disconnect -f pve-cluster_vmbr1 "$$c" >/dev/null 2>&1 || true; done
-	-@docker network rm pve-cluster_vmbr1 >/dev/null 2>&1 || true
-	@if command -v chattr >/dev/null 2>&1; then chattr -R -i ./storage 2>/dev/null || true; fi
+mrproper: teardown
 	rm -rf ./storage ./step-ca
 
 ps:

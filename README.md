@@ -23,7 +23,7 @@ make up
 
 `make up` runs `deploy-ca`, `network`, `cluster` (PVE cluster + `local-zfs` local
 folder storage), `certs`, `pbs`, and `pdm`.
-Then `make cephfs` creates CephFS + the shared RBD storage `ceph`.
+Then `make cephfs` creates the CephFS storage `cephfs` and RBD storage `ceph`.
 
 ## Access
 

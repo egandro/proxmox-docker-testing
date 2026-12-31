@@ -14,8 +14,8 @@ make cephfs
 - creates one sparse OSD image per node in `/storage/fakeloops`,
 - attaches each image to a fixed loop device,
 - creates the `cephfs` filesystem and registers PVE storage `cephfs`,
-- creates the RBD pool `vms` (`CEPH_RBD_POOL`) and registers PVE shared VM
-  storage `ceph` (`CEPH_RBD_STORAGE`, content `images,rootdir`).
+- creates the RBD pool `vms` (`CEPH_RBD_POOL`) and registers PVE storage `ceph`
+  (`CEPH_RBD_STORAGE`, content `images,rootdir`) for VM/CT disks.
 
 Settings live in `.env` (see `env.example`):
 

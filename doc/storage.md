@@ -29,13 +29,12 @@ as Proxmox directory storage `local-zfs` (`images,rootdir,backup,iso,vztmpl,snip
 Talos VM boot disks clone here and stay local to that node; it can also hold
 backups, ISOs, and container templates.
 
-## CephFS + RBD backing files
+## CephFS + fakeloop backing files
 
 The file-backed Ceph OSDs live in `./storage/fakeloops/osd-pveX.img`, attached
 to `/dev/loop0`–`/dev/loop2` inside the nodes. `make cephfs` creates CephFS
-storage `cephfs` (ISOs/templates/backups) and the shared RBD pool `vms`
-exposed to Proxmox as storage `ceph` (`images,rootdir`) for VM disks. See
-[cephfs.md](cephfs.md).
+storage `cephfs` (ISOs/templates/backups) and RBD storage `ceph` (pool `vms`,
+VM/CT disks). See [cephfs.md](cephfs.md).
 
 ## PBS
 

@@ -253,6 +253,7 @@ Add the exposed services to `/etc/hosts` on your workstation:
 172.16.173.201 registry.lab.home.arpa
 172.16.173.223 cnpg-rw.lab.home.arpa
 172.16.173.224 cnpg-ro.lab.home.arpa
+172.16.173.225 valkey-ha.lab.home.arpa
 ```
 
 Keep the MetalLB range outside `VMBR1_DHCP_RANGE` (default `.100-.199`).

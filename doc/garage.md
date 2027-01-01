@@ -20,8 +20,8 @@ HAProxy VM that can move between PVE nodes.
 - Proxmox HA manager: <https://pve.proxmox.com/wiki/High_Availability>
 - Garage monitoring cookbook (scrape `:3903/metrics` with `metrics_token`):
   <https://garagehq.deuxfleurs.fr/documentation/cookbook/monitoring/>
-- Official Garage Grafana dashboard (v2.1.0):
-  <https://github.com/deuxfleurs-org/garage/blob/v2.1.0/script/telemetry/grafana-garage-dashboard-prometheus.json>
+- Official Garage Grafana dashboard (v2.6.0):
+  <https://github.com/deuxfleurs-org/garage/blob/v2.6.0/script/telemetry/grafana-garage-dashboard-prometheus.json>
 - Proxmox Ceph RBD storage: <https://pve.proxmox.com/wiki/Storage:_Ceph>
 - Proxmox CephFS storage: <https://pve.proxmox.com/wiki/Storage:_CephFS>
 
@@ -32,10 +32,12 @@ HAProxy VM that can move between PVE nodes.
 - Each VM: Alpine 3.23 cloud image, 1 GiB RAM, 8 GiB root disk, 32 GiB data disk
   (`/dev/sdb`, ext4, mounted on `/var/lib/garage/data`) on the node-local
   `local-zfs` Proxmox storage. Metadata stays on the root disk.
-- Garage is installed on the VMs with Alpine's `garage` package
-  (`apk add garage`, Garage 2.1) and runs as an OpenRC service
-  (`/etc/garage/garage.toml`). The lab CA root is installed on every Alpine VM
-  from the `lab-ca-certificates` apk package (`step-ca/public/lab-ca-certificates.apk`).
+- Garage is the upstream static musl binary **v2.6.0**
+  (`GARAGE_BINARY_URL`, downloaded once to `storage/garage/bin/`), installed as
+  `/usr/local/bin/garage` with a small OpenRC service
+  (`/etc/garage/garage.toml`), not Alpine's older `garage` package. The lab CA
+  root is installed on every Alpine VM from the `lab-ca-certificates` apk
+  package (`step-ca/public/lab-ca-certificates.apk`).
 - All nodes share `rpc_secret`, `admin_token` and `metrics_token`; secrets are
   generated once in `storage/garage/secrets.env`.
 - Cluster layout: each node is assigned to zone `pveX` with capacity
@@ -49,7 +51,10 @@ HAProxy VM that can move between PVE nodes.
 - One Alpine VM `garage-haproxy` (`40201`) with HAProxy and the lab CA package,
   started from the shared Alpine template `40010`.
 - `https://garage.lab.home.arpa` resolves to `GARAGE_HAPROXY_IP`
-  (`172.16.173.21`) on `vmbr1`. HAProxy terminates TLS with the lab wildcard
+  (`172.16.173.21`) on `vmbr1`. `https://garage-ui.lab.home.arpa` goes to the
+  same HAProxy `:443` and is routed by Host header to Garage's built-in web
+  admin UI on the nodes' admin API `:3903`; log in with `GARAGE_ADMIN_TOKEN`
+  from `storage/garage/secrets.env`. HAProxy terminates TLS with the lab wildcard
   certificate from step-ca (`make certs`) and proxies to all 9 Garage nodes on
   port `3900`, preserving the `Host` header for S3 SigV4, with HTTP health
   checks against Garage's admin API `/health` on port `3903` and retries.

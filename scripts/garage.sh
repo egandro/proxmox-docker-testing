@@ -30,10 +30,14 @@ IP_START="${GARAGE_NODE_IP_START:-172.16.173.31}"
 PREFIX_LEN="${GARAGE_NODE_PREFIX_LEN:-24}"
 REPLICATION_FACTOR="${GARAGE_REPLICATION_FACTOR:-3}"
 CAPACITY="${GARAGE_LAYOUT_CAPACITY:-30G}"
+GARAGE_VERSION="${GARAGE_VERSION:-v2.6.0}"
+GARAGE_BINARY_URL="${GARAGE_BINARY_URL:-https://garagehq.deuxfleurs.fr/_releases/${GARAGE_VERSION}/x86_64-unknown-linux-musl/garage}"
+GARAGE_UI_HOST="${GARAGE_UI_HOST:-garage-ui.lab.home.arpa}"
 AUTHORIZED_KEYS="${PROXMOX_AUTHORIZED_KEY:-${SSH_AUTHORIZED_KEY:-$HOME/.ssh/authorized_keys}}"
 GARAGE_DIR="$root/storage/garage"
 IMAGE_DIR="$GARAGE_DIR/images"
 IMAGE_FILE="$IMAGE_DIR/$(basename "$IMAGE_URL")"
+GARAGE_BIN="$GARAGE_DIR/bin/garage-${GARAGE_VERSION}"
 SECRETS_FILE="$GARAGE_DIR/secrets.env"
 SSH_KEY="${GARAGE_SSH_PRIVATE_KEY:-$HOME/.ssh/id_ed25519}"
 [[ -f "$SSH_KEY" ]] || SSH_KEY="$HOME/.ssh/id_rsa"
@@ -123,6 +127,13 @@ ensure_image() {
   mkdir -p "$GARAGE_DIR"
   cp -f "$AUTHORIZED_KEYS" "$GARAGE_DIR/authorized_keys"
   chmod 0644 "$GARAGE_DIR/authorized_keys" "$IMAGE_FILE"
+  mkdir -p "$(dirname "$GARAGE_BIN")"
+  if [[ ! -s "$GARAGE_BIN" ]]; then
+    log "downloading Garage $GARAGE_VERSION binary"
+    curl -fL --retry 3 -o "$GARAGE_BIN.tmp" "$GARAGE_BINARY_URL"
+    mv "$GARAGE_BIN.tmp" "$GARAGE_BIN"
+    chmod 0755 "$GARAGE_BIN"
+  fi
 }
 
 ensure_template() {
@@ -200,12 +211,14 @@ provision_vm() {
     if [[ "$i" -eq 300 ]]; then die "timeout waiting for $name ($ip) SSH"; fi
     sleep 2
   done
-  log "$pve: provisioning Garage on $name ($ip, site $site)"
+  log "$pve: provisioning Garage $GARAGE_VERSION on $name ($ip, site $site)"
   [[ -s "$LAB_CA_APK" ]] || die "missing $LAB_CA_APK; run 'make ca-packages' first"
+  [[ -s "$GARAGE_BIN" ]] || die "missing Garage binary $GARAGE_BIN"
+  ssh_vm "$ip" 'cat > /tmp/garage.new && chmod 0755 /tmp/garage.new' < "$GARAGE_BIN"
   ssh_vm "$ip" 'sh -s' <<EOF2
 set -eu
 apk update >/dev/null
-apk add --no-cache garage e2fsprogs util-linux openssl >/dev/null
+apk add --no-cache e2fsprogs util-linux openssl ca-certificates >/dev/null
 if ! blkid /dev/sdb >/dev/null 2>&1; then
   mkfs.ext4 -F -L garage-data /dev/sdb >/dev/null
 fi
@@ -239,11 +252,38 @@ api_bind_addr = "[::]:3903"
 admin_token = "${GARAGE_ADMIN_TOKEN}"
 metrics_token = "${GARAGE_METRICS_TOKEN}"
 TOML
-if id garage >/dev/null 2>&1; then chown -R garage:garage /var/lib/garage /etc/garage; fi
-chmod 0640 /etc/garage/garage.toml
-rc-update add garage default >/dev/null 2>&1 || true
 rc-service garage stop >/dev/null 2>&1 || true
 rm -f /run/garage.pid
+rc-service garage zap >/dev/null 2>&1 || true
+addgroup -S garage 2>/dev/null || true
+adduser -S -D -H -G garage -s /sbin/nologin garage 2>/dev/null || true
+install -m 0755 /tmp/garage.new /usr/local/bin/garage
+rm -f /tmp/garage.new /usr/bin/garage
+cat > /etc/init.d/garage <<'INIT'
+#!/sbin/openrc-run
+
+name="Garage"
+description="S3-compatible object store"
+command="/usr/local/bin/garage"
+command_args="-c /etc/garage/garage.toml server"
+command_background="yes"
+command_user="garage"
+pidfile="/run/garage.pid"
+required_files="/etc/garage/garage.toml"
+
+depend() {
+	need localmount net
+	after firewall
+}
+
+start_pre() {
+	export RUST_LOG="$${RUST_LOG:-garage=info,netapp=info}"
+}
+INIT
+chmod 0755 /etc/init.d/garage
+chown -R garage:garage /var/lib/garage /etc/garage
+chmod 0640 /etc/garage/garage.toml
+rc-update add garage default >/dev/null 2>&1 || true
 rc-service garage start >/dev/null
 EOF2
   local ca_ok=0

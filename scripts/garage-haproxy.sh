@@ -24,6 +24,7 @@ HAPROXY_VMID="${GARAGE_HAPROXY_VMID:-40201}"
 HAPROXY_STORAGE="${GARAGE_HAPROXY_STORAGE:-ceph}"
 HAPROXY_IP="${GARAGE_HAPROXY_IP:-172.16.173.21}"
 HAPROXY_HOST="${GARAGE_HAPROXY_HOST:-garage.lab.home.arpa}"
+UI_HOST="${GARAGE_UI_HOST:-garage-ui.lab.home.arpa}"
 HAPROXY_RAM_MB="${GARAGE_HAPROXY_RAM_MB:-512}"
 HAPROXY_CORES="${GARAGE_HAPROXY_CORES:-1}"
 HAPROXY_DISK_GB="${GARAGE_HAPROXY_ROOT_DISK_GB:-4}"
@@ -134,10 +135,11 @@ provision() {
   [[ "$ca_ok" -eq 1 ]] || die "could not install lab-ca apk on $ip"
   { cat step-ca/certs/wildcard-fullchain.crt step-ca/certs/wildcard.key; } | ssh_vm "$ip" 'cat > /etc/haproxy/certs/garage.pem && chmod 0600 /etc/haproxy/certs/garage.pem'
 
-  local servers="" pve n idx=0
+  local servers="" ui_servers="" pve n idx=0
   for pve in $PVES; do
     for n in $(seq 1 "$NODES_PER_PVE"); do
       servers+="    server garage-${pve}-${n} $(node_ip "$idx"):3900"$'\n'
+      ui_servers+="    server garage-ui-${pve}-${n} $(node_ip "$idx"):3903"$'\n'
       idx=$((idx + 1))
     done
   done
@@ -161,6 +163,8 @@ defaults
 
 frontend garage_https
     bind :443 ssl crt /etc/haproxy/certs/garage.pem alpn h2,http/1.1
+    acl is_garage_ui req.hdr(host) -i ${UI_HOST}
+    use_backend garage_ui if is_garage_ui
     default_backend garage_s3
 
 frontend garage_http
@@ -173,6 +177,13 @@ backend garage_s3
     http-check expect status 200
     default-server check port 3903 inter 2s fall 3 rise 2
 ${servers}
+
+backend garage_ui
+    balance roundrobin
+    option httpchk GET /health
+    http-check expect status 200
+    default-server check inter 2s fall 3 rise 2
+${ui_servers}
 EOF2
   ssh_vm "$ip" 'rc-update add haproxy default >/dev/null 2>&1 || true; rc-service haproxy restart >/dev/null 2>&1 || rc-service haproxy start'
   ssh_vm "$ip" 'rc-service haproxy status'
@@ -220,6 +231,7 @@ case "$mode" in
 Garage HAProxy is ready.
 
   Endpoint:  https://${HAPROXY_HOST} (${HAPROXY_IP}:443 on vmbr1)
+  UI:        https://${UI_HOST} (Garage webadmin :3903; token = GARAGE_ADMIN_TOKEN)
   VM:        ${HAPROXY_VMID} on ${HAPROXY_NODE}, disk on shared ${HAPROXY_STORAGE} (Ceph RBD)
   Backends:  $(node_ip 0) .. $(node_ip $((node_count - 1)))
   HA:        Proxmox HA resource vm:${HAPROXY_VMID}

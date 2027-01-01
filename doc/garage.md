@@ -18,6 +18,10 @@ HAProxy VM that can move between PVE nodes.
   <https://garagehq.deuxfleurs.fr/documentation/reference-manual/configuration/>
 - HAProxy documentation: <https://docs.haproxy.org/>
 - Proxmox HA manager: <https://pve.proxmox.com/wiki/High_Availability>
+- Garage monitoring cookbook (scrape `:3903/metrics` with `metrics_token`):
+  <https://garagehq.deuxfleurs.fr/documentation/cookbook/monitoring/>
+- Official Garage Grafana dashboard (v2.1.0):
+  <https://github.com/deuxfleurs-org/garage/blob/v2.1.0/script/telemetry/grafana-garage-dashboard-prometheus.json>
 - Proxmox Ceph RBD storage: <https://pve.proxmox.com/wiki/Storage:_Ceph>
 - Proxmox CephFS storage: <https://pve.proxmox.com/wiki/Storage:_CephFS>
 

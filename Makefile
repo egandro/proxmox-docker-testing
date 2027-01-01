@@ -1,4 +1,4 @@
-.PHONY: enforce-password pbs-guard start deploy-ca prepare stop teardown clean mrproper ps logs check network pve-cluster certs pbs cephfs pdm ntfy images ca-packages ca-packages-if-needed renew proxmox-monitoring-token
+.PHONY: enforce-password pbs-guard start deploy-ca prepare stop teardown clean mrproper ps logs check network pve-cluster certs pbs cephfs pdm ntfy garage garage-uninstall garage-unninstall garage-haproxy garage-haproxy-uninstall images ca-packages ca-packages-if-needed renew proxmox-monitoring-token
 
 up: deploy-ca network pve-cluster certs pbs pdm ntfy
 
@@ -81,6 +81,18 @@ pdm: deploy-ca
 ntfy:
 	./scripts/ntfy.sh
 
+garage:
+	./scripts/garage.sh install
+
+garage-uninstall garage-unninstall:
+	./scripts/garage.sh uninstall
+
+garage-haproxy:
+	./scripts/garage-haproxy.sh install
+
+garage-haproxy-uninstall:
+	./scripts/garage-haproxy.sh uninstall
+
 images:
 	$(MAKE) -f Makefile.images build-pve build-pbs build-pdm
 
@@ -101,7 +113,7 @@ teardown:
 # use: sudo make clean
 clean: teardown
 	# Keep step-ca, ./storage/pbs and downloaded Talos images.
-	rm -rf ./storage/pve1 ./storage/pve2 ./storage/pve3 ./storage/pdm ./storage/jumphost ./storage/ntfy ./storage/fakeloops ./storage/local-zfs-pve*
+	rm -rf ./storage/pve1 ./storage/pve2 ./storage/pve3 ./storage/pdm ./storage/jumphost ./storage/ntfy ./storage/fakeloops ./storage/local-zfs-pve* ./storage/garage
 
 # use: sudo make mrproper
 mrproper: teardown

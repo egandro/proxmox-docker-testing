@@ -78,6 +78,7 @@ The lab names resolve to the `vmbr1` management addresses. Add these to
 172.16.173.16 ca.lab.home.arpa
 172.16.173.17 ntfy.lab.home.arpa
 172.16.173.20 jump.lab.home.arpa
+172.16.173.21 garage.lab.home.arpa
 ```
 
 | Service | URL |

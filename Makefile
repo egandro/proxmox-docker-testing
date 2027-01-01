@@ -1,6 +1,7 @@
 .PHONY: enforce-password pbs-guard start deploy-ca prepare stop teardown clean mrproper ps logs check network pve-cluster certs pbs cephfs pdm ntfy garage garage-uninstall garage-unninstall garage-haproxy garage-haproxy-uninstall images ca-packages ca-packages-if-needed renew proxmox-monitoring-token
 
-up: deploy-ca network pve-cluster certs pbs pdm ntfy
+# up: deploy-ca network pve-cluster certs pbs pdm ntfy
+up: deploy-ca network pve-cluster certs pbs ntfy
 
 start: enforce-password
 	@docker volume create capmox-registry-data >/dev/null
@@ -74,8 +75,8 @@ cephfs:
 	./scripts/cephfs.sh
 
 # Register Proxmox Datacenter Manager with PVE and PBS.
-pdm: deploy-ca
-	./scripts/pdm.sh
+# pdm: deploy-ca
+# 	./scripts/pdm.sh
 
 # Configure ntfy webhook notification targets in PVE and PBS.
 ntfy:
@@ -93,8 +94,10 @@ garage-haproxy:
 garage-haproxy-uninstall:
 	./scripts/garage-haproxy.sh uninstall
 
+# images:
+# 	$(MAKE) -f Makefile.images build-pve build-pbs build-pdm
 images:
-	$(MAKE) -f Makefile.images build-pve build-pbs build-pdm
+	$(MAKE) -f Makefile.images build-pve build-pbs
 
 renew: certs
 

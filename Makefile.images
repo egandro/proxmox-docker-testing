@@ -33,7 +33,8 @@ PMG_REPO ?= https://github.com/egandro/proxmox-mail-docker.git
 
 .PHONY: build build-pve build-pbs build-pdm build-pmg images
 
-build: build-pve build-pbs build-pdm build-pmg
+# build: build-pve build-pbs build-pdm build-pmg
+build: build-pve build-pbs
 
 $(ROOT)/proxmox-docker/.git:
 	git clone $(PVE_REPO) $(ROOT)/proxmox-docker
@@ -61,19 +62,19 @@ build-pbs: | $(ROOT)/proxmox-backup-docker/.git
 	   git -C $(ROOT)/proxmox-backup-docker switch -c $(PBS_BRANCH) --track origin/$(PBS_BRANCH); }
 	$(MAKE) -C $(ROOT)/proxmox-backup-docker build
 
-build-pdm: | $(ROOT)/proxmox-dm-docker/.git
-	@echo "==> pdm ($(PDM_BRANCH))"
-	@git -C $(ROOT)/proxmox-dm-docker fetch origin && \
-	 { git -C $(ROOT)/proxmox-dm-docker switch $(PDM_BRANCH) 2>/dev/null || \
-	   git -C $(ROOT)/proxmox-dm-docker switch -c $(PDM_BRANCH) --track origin/$(PDM_BRANCH); }
-	$(MAKE) -C $(ROOT)/proxmox-dm-docker build
-
-build-pmg: | $(ROOT)/proxmox-mail-docker/.git
-	@echo "==> pmg ($(PMG_BRANCH))"
-	@git -C $(ROOT)/proxmox-mail-docker fetch origin && \
-	 { git -C $(ROOT)/proxmox-mail-docker switch $(PMG_BRANCH) 2>/dev/null || \
-	   git -C $(ROOT)/proxmox-mail-docker switch -c $(PMG_BRANCH) --track origin/$(PMG_BRANCH); }
-	$(MAKE) -C $(ROOT)/proxmox-mail-docker build
-
+# build-pdm: | $(ROOT)/proxmox-dm-docker/.git
+# 	@echo "==> pdm ($(PDM_BRANCH))"
+# 	@git -C $(ROOT)/proxmox-dm-docker fetch origin && \
+# 	 { git -C $(ROOT)/proxmox-dm-docker switch $(PDM_BRANCH) 2>/dev/null || \
+# 	   git -C $(ROOT)/proxmox-dm-docker switch -c $(PDM_BRANCH) --track origin/$(PDM_BRANCH); }
+# 	$(MAKE) -C $(ROOT)/proxmox-dm-docker build
+# 
+# build-pmg: | $(ROOT)/proxmox-mail-docker/.git
+# 	@echo "==> pmg ($(PMG_BRANCH))"
+# 	@git -C $(ROOT)/proxmox-mail-docker fetch origin && \
+# 	 { git -C $(ROOT)/proxmox-mail-docker switch $(PMG_BRANCH) 2>/dev/null || \
+# 	   git -C $(ROOT)/proxmox-mail-docker switch -c $(PMG_BRANCH) --track origin/$(PMG_BRANCH); }
+# 	$(MAKE) -C $(ROOT)/proxmox-mail-docker build
+# 
 images:
 	@docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep -E '^dockurr/proxmox'

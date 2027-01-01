@@ -25,7 +25,7 @@ Use it to reach VMs on `vmbr1` without storing a VM key on the jumphost:
 ssh -J jump@jump.lab.home.arpa:2222 root@vm-name.lab.home.arpa
 ```
 
-The jumphost resolves lab names through dnsmasq and reaches the
+The jumphost resolves lab names through Technitium DNS and reaches the
 `172.16.173.0/24` network. PVE, PBS, and PDM are reached directly on port `22` (or
 the loopback fallback on `2222`); the jumphost is not their entry point.
 

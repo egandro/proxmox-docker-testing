@@ -130,6 +130,7 @@ cp env.example .env
 
 - [Network topology](doc/network.md#overview)
 - [Network and vmbr1](doc/network.md)
+- [Technitium DNS/DHCP](doc/technitium.md)
 - [Custom DNS records](doc/network.md#custom-dns-records)
 - [Cluster](doc/cluster.md)
 - [Storage](doc/storage.md)

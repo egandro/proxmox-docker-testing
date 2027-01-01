@@ -2,7 +2,5 @@
 /storage/
 /shared/
 /step-ca/
-/dnsmasq/leases/
-/dnsmasq/hosts.d/*
-!/dnsmasq/hosts.d/.gitkeep
+/config/technitium.json
 authorized_keys

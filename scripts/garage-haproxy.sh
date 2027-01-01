@@ -24,7 +24,7 @@ HAPROXY_VMID="${GARAGE_HAPROXY_VMID:-40201}"
 HAPROXY_STORAGE="${GARAGE_HAPROXY_STORAGE:-ceph}"
 HAPROXY_IP="${GARAGE_HAPROXY_IP:-172.16.173.21}"
 HAPROXY_HOST="${GARAGE_HAPROXY_HOST:-garage.lab.home.arpa}"
-UI_HOST="${GARAGE_UI_HOST:-garage-ui.lab.home.arpa}"
+UI_HOST="${GARAGE_ADMIN_HOST:-garage-admin.lab.home.arpa}"
 HAPROXY_RAM_MB="${GARAGE_HAPROXY_RAM_MB:-512}"
 HAPROXY_CORES="${GARAGE_HAPROXY_CORES:-1}"
 HAPROXY_DISK_GB="${GARAGE_HAPROXY_ROOT_DISK_GB:-4}"
@@ -139,7 +139,7 @@ provision() {
   for pve in $PVES; do
     for n in $(seq 1 "$NODES_PER_PVE"); do
       servers+="    server garage-${pve}-${n} $(node_ip "$idx"):3900"$'\n'
-      ui_servers+="    server garage-ui-${pve}-${n} $(node_ip "$idx"):3903"$'\n'
+      ui_servers+="    server garage-admin-${pve}-${n} $(node_ip "$idx"):3903"$'\n'
       idx=$((idx + 1))
     done
   done

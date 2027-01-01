@@ -4,13 +4,13 @@
 
 1. Your workstation has an IP, for example `192.168.1.10`.
 2. Docker Compose creates the internal service network for `pve1`, `pve2`,
-   `pve3`, `dnsmasq`, `pbs`, `pdm`, `jumphost`, `step-ca`, `ntfy`, and
+   `pve3`, `technitium`, `pbs`, `pdm`, `jumphost`, `step-ca`, `ntfy`, and
    `capmox-bugfix-registry`.
 3. `pve1`, `pve2`, and `pve3` create `vmbr0` for NATed, isolated VMs. This is a
    feature of the PVE Docker image.
 4. `vmbr1` is the `172.16.173.0/24` shared overlay across all PVE hosts. VMs can be
    created with a `vmbr1` NIC; DHCP serves `.100-.199` but injects no gateway.
-   dnsmasq serves DNS, so the jumphost can resolve every `vmbr1` VM by name.
+   technitium serves DNS, so the jumphost can resolve every `vmbr1` VM by name.
 5. `vmbr1` is routed to your workstation, so your workstation can reach it.
 
 ```text
@@ -21,7 +21,7 @@ your workstation 192.168.1.10
 docker compose
   |
   +-- internal service network + DNS (not routed):
-        pve1  pve2  pve3  dnsmasq  pbs  pdm  jumphost  step-ca  ntfy
+        pve1  pve2  pve3  Technitium  pbs  pdm  jumphost  step-ca  ntfy
   |
   +-- pve1/2/3 create vmbr0 (NAT, isolated):
   |     pve1 +-- VMs   not reachable from your workstation
@@ -31,9 +31,9 @@ docker compose
   +-- vmbr1 (shared overlay across pve1/2/3)  <-- routed to your workstation
         pve1 .11  pve2 .12  pve3 .13  pbs .14  pdm .15
         step-ca .16  ntfy .17
-        dnsmasq .10  jumphost .20  capmox-bugfix-registry .250
+        technitium .10  jumphost .20  capmox-bugfix-registry .250
         VMs with a vmbr1 NIC: .100-.199 (DHCP; no gateway injected)
-        dnsmasq serves DNS; jumphost resolves every vmbr1 VM by name
+        technitium serves DNS; jumphost resolves every vmbr1 VM by name
 ```
 
 You can ping the `172.16.173.x` hosts from your workstation. By intention, we use
@@ -56,7 +56,7 @@ Inside Docker, services use these FQDNs:
 | pve3 | `pve3.lab.home.arpa` |
 | pbs | `pbs.lab.home.arpa` |
 | pdm | `pdm.lab.home.arpa` |
-| dnsmasq | `dnsmasq.lab.home.arpa` |
+| technitium | `technitium.lab.home.arpa` |
 | step-ca | `ca.lab.home.arpa` |
 | ntfy | `ntfy.lab.home.arpa` |
 | jumphost | `jump.lab.home.arpa` |
@@ -66,21 +66,9 @@ the outside network unless you add local DNS or `/etc/hosts` entries.
 
 ## Host access
 
-The lab names resolve to the `vmbr1` management addresses. Add these to
-`/etc/hosts` on every client that can route `172.16.173.0/24`:
-
-```text
-172.16.173.11 pve1.lab.home.arpa
-172.16.173.12 pve2.lab.home.arpa
-172.16.173.13 pve3.lab.home.arpa
-172.16.173.14 pbs.lab.home.arpa
-172.16.173.15 pdm.lab.home.arpa
-172.16.173.16 ca.lab.home.arpa
-172.16.173.17 ntfy.lab.home.arpa
-172.16.173.20 jump.lab.home.arpa
-172.16.173.21 garage.lab.home.arpa
-172.16.173.21 garage-ui.lab.home.arpa
-```
+The lab names resolve to the `vmbr1` management addresses. The complete
+`/etc/hosts` block is maintained in
+[Technitium DNS/DHCP / `etc/hosts`](technitium.md#etchosts).
 
 | Service | URL |
 |---|---|
@@ -130,7 +118,7 @@ cannot share `0.0.0.0:8006` or `0.0.0.0:2222`, so LAN exposure requires distinct
 The loopback and `vmbr1` paths are independent.
 
 The CA listens on `127.0.0.1:9000` and on `172.16.173.16:9000` via `vmbr1`;
-`ca.lab.home.arpa` resolves to `172.16.173.16` through dnsmasq.
+`ca.lab.home.arpa` resolves to `172.16.173.16` through Technitium.
 
 Browser certificate warnings remain until the host trusts the lab CA. Install
 the local CA package and run `/opt/lab-ca/install-browser-ca`; see
@@ -150,13 +138,13 @@ on `vmbr1`:
 | `pdm` | `172.16.173.15/24` |
 | `step-ca` | `172.16.173.16/24` |
 | `ntfy` | `172.16.173.17/24` |
-| `dnsmasq` | `172.16.173.10/24` |
+| `technitium` | `172.16.173.10/24` |
 | `jumphost` | `172.16.173.20/24` |
 | `capmox-bugfix-registry` | `172.16.173.250/24` |
 
 The subnet defaults to `172.16.173.0/24` (`VMBR1_SUBNET`). The addresses come from
 `PVE1_VMBR1_IP`, `PVE2_VMBR1_IP`, `PVE3_VMBR1_IP`, `PBS_VMBR1_IP`,
-`PDM_VMBR1_IP`, `STEPCA_VMBR1_IP`, `NTFY_VMBR1_IP`, `VMBR1_DNSMASQ_IP`, `JUMPHOST_VMBR1_IP`, and
+`PDM_VMBR1_IP`, `STEPCA_VMBR1_IP`, `NTFY_VMBR1_IP`, `TECHNITIUM_VMBR1_IP`, `JUMPHOST_VMBR1_IP`, and
 `CAPMOX_REGISTRY_VMBR1_IP`.
 They are defaults in `compose.yml`; the prefix comes from `VMBR1_PREFIX`.
 
@@ -177,69 +165,10 @@ address change.
 
 ## DHCP and DNS
 
-`vmbr1` runs an IP-only DHCP server (`dnsmasq`) for `172.16.173.100–199`.
-The range is `VMBR1_DHCP_RANGE` (default
-`172.16.173.100,172.16.173.199,255.255.255.0,12h`); change it together with
-`VMBR1_SUBNET`.
-
-- DHCP options 3 and 6 are suppressed: no default route and no DNS server are
-  advertised, so VMs keep the gateway and DNS they get from `vmbr0`.
-- `dnsmasq` also serves VM names. Compose passes
-  `--domain=${LAB_DOMAIN}` and `--server=${DNS_UPSTREAM:-127.0.0.11}`.
-- `DNS_UPSTREAM` defaults to Docker's embedded DNS, so dnsmasq can resolve PVE,
-  PBS, CA, and external names.
-- `filter-AAAA` avoids IPv4-only lab lookups failing on AAAA `NXDOMAIN` in
-  Alpine/musl clients.
-
-### Custom DNS records
-
-Static names can be added without touching Compose. Put `/etc/hosts`-style
-records in any file under `dnsmasq/hosts.d/`:
-
-```text
-# dnsmasq/hosts.d/extra.hosts
-172.16.173.30  talos-api.lab.home.arpa
-172.16.173.222 nginx.lab.home.arpa
-172.16.173.16  ca.lab.home.arpa
-```
-
-The directory is optional and gitignored: an empty directory serves no extra
-records and dnsmasq starts normally. dnsmasq runs with
-`--hostsdir=/etc/dnsmasq-hosts.d`, so added or edited files are picked up live
-without a restart. The path is `DNSMASQ_HOSTS_DIR` (default
-`./dnsmasq/hosts.d`). Use `docker compose up -d dnsmasq` once after adding the
-mount; only `dnsmasq/dnsmasq.conf` changes need
-`docker compose restart dnsmasq`.
-
-Keep these addresses outside `VMBR1_DHCP_RANGE` (`.100-.199`). The examples
-above are static services such as a Talos API endpoint and an ingress or load
-balancer.
-
-Leases are persisted at:
-
-```text
-./dnsmasq/leases/dnsmasq.leases
-```
-
-The hostname field is the fourth column. A `*` means the DHCP client did not
-send a hostname (DHCP option 12).
-
-For a VM to be resolvable:
-
-- its DHCP client must send a hostname,
-- the lease must be current,
-- the name is available as both `vm-name` and `vm-name.lab.home.arpa`,
-- clients that need VM names must use `VMBR1_DNSMASQ_IP` as DNS.
-
-Do not use MAC-specific reservations. A recreated VM with a new MAC still works
-if its DHCP client sends the hostname. If a VM cannot send a hostname, give it a
-static management IP in cloud-init instead.
-
-The jumphost uses `VMBR1_DNSMASQ_IP` as its DNS upstream and `LAB_DOMAIN` as its
-search domain with `ndots:1`.
-
-VMs should be reached over their `172.16.173.x` management address. Docker DNS does
-not know about VM DHCP leases.
+`vmbr1` DNS and DHCP are provided by Technitium DNS Server at `172.16.173.10`
+(web console/API `http://172.16.173.10:5380`) and configured through its REST
+API via `make technitium`; see [Technitium DNS/DHCP](technitium.md) for the
+JSON template, DHCP scope, records, API references and Ansible collections.
 
 ## Kubernetes
 

@@ -1,0 +1,168 @@
+{
+  "zone": "lab.home.arpa",
+  "ttl": 300,
+  "forwarders": [
+    "127.0.0.11"
+  ],
+  "records": [
+    {
+      "name": "talos-api.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.30"
+    },
+    {
+      "name": "nginx.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.222"
+    },
+    {
+      "name": "grafana.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.222"
+    },
+    {
+      "name": "prometheus.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.222"
+    },
+    {
+      "name": "alertmanager.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.222"
+    },
+    {
+      "name": "gitlab.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.222"
+    },
+    {
+      "name": "registry.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.222"
+    },
+    {
+      "name": "valkey.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.222"
+    },
+    {
+      "name": "postgres.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.222"
+    },
+    {
+      "name": "cnpg-rw.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.223"
+    },
+    {
+      "name": "cnpg-ro.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.224"
+    },
+    {
+      "name": "valkey-ha.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.225"
+    },
+    {
+      "name": "garage.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.21"
+    },
+    {
+      "name": "garage-admin.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.21"
+    },
+    {
+      "name": "pve1.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.11"
+    },
+    {
+      "name": "pve2.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.12"
+    },
+    {
+      "name": "pve3.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.13"
+    },
+    {
+      "name": "pbs.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.14"
+    },
+    {
+      "name": "pdm.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.15"
+    },
+    {
+      "name": "ca.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.16"
+    },
+    {
+      "name": "ntfy.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.17"
+    },
+    {
+      "name": "jump.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.20"
+    },
+    {
+      "name": "technitium.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.10"
+    },
+    {
+      "name": "dns.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.10"
+    },
+    {
+      "name": "capmox-bugfix-registry.lab.home.arpa",
+      "type": "A",
+      "ip": "172.16.173.250"
+    }
+  ],
+  "dhcp": {
+    "name": "vmbr1",
+    "startingAddress": "172.16.173.100",
+    "endingAddress": "172.16.173.199",
+    "subnetMask": "255.255.255.0",
+    "leaseHours": 12,
+    "domainName": "lab.home.arpa",
+    "serverAddress": "172.16.173.10",
+    "serverHostName": "technitium.lab.home.arpa",
+    "useThisDnsServer": false,
+    "dnsServers": [],
+    "dnsUpdates": true,
+    "dnsTtl": 300,
+    "leaseTimeDays": 0
+  },
+  "apps": [
+    {
+      "name": "Auto PTR",
+      "url": "https://download.technitium.com/dns/apps/AutoPtrApp-v5.zip"
+    }
+  ],
+  "reverseZones": [
+    {
+      "zone": "173.16.172.in-addr.arpa",
+      "ttl": 300,
+      "app": "Auto PTR",
+      "classPath": "AutoPtr.App",
+      "recordData": {
+        "prefix": "",
+        "suffix": ".lab.home.arpa",
+        "ipSeparator": "."
+      }
+    }
+  ]
+}

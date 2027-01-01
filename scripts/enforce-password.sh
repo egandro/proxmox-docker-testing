@@ -14,7 +14,7 @@ if [ ! -f .env ]; then
   echo "Created .env from env.example."
 fi
 
-for key in ROOT_PASSWORD STEPCA_PASSWORD; do
+for key in ROOT_PASSWORD STEPCA_PASSWORD TECHNITIUM_ADMIN_PASSWORD; do
   if ! grep -q "^${key}=" .env; then
     printf '%s=%s\n' "$key" "$(openssl rand -hex 16)" >> .env
     echo "Added $key."

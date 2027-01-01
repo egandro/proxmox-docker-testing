@@ -39,7 +39,7 @@ The packages install the root CA and the browser helper scripts:
 - Debian PVE/PBS: installed with `apt-get`
 - Alpine hosts/VMs: installed with `apk`
 - Arch host: installed with `pacman`
-- The jumphost and dnsmasq do not install the CA
+- The jumphost and Technitium do not install the CA
 - Package dependency: `ca-certificates`. `install-browser-ca` installs
   `libnss3-tools` / `nss-tools` / `nss` when `certutil` is missing.
 

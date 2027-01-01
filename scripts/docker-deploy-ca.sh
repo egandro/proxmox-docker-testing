@@ -42,7 +42,12 @@ elif [ ! -f "$web/lab-proxmox-web-certificates.deb" ]; then
   exit 1
 fi
 
+active_services="$(docker compose config --services 2>/dev/null || true)"
 for n in $targets; do
+  if ! grep -qx "$n" <<<"$active_services"; then
+    echo "==> $n (not in compose; skipping)"
+    continue
+  fi
   for i in $(seq 1 60); do
     if [ "$(docker inspect -f '{{.State.Running}}' "$n" 2>/dev/null || true)" = "true" ]; then
       break

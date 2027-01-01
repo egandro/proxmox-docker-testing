@@ -156,7 +156,7 @@ services:
     dns_search:
       - .
     dns:
-      - "${VMBR1_DNSMASQ_IP:-172.16.173.10}"
+      - "${TECHNITIUM_VMBR1_IP:-172.16.173.10}"
     post_start:
       - command: /bin/sh -c 'cp /usr/local/share/lab-ca/root_ca.crt /usr/local/share/ca-certificates/lab-ca.crt && update-ca-certificates >/dev/null 2>&1'
     depends_on:
@@ -262,7 +262,7 @@ services:
     dns_opt:
       - ndots:1
     dns:
-      - "${VMBR1_DNSMASQ_IP:-172.16.173.10}"
+      - "${TECHNITIUM_VMBR1_IP:-172.16.173.10}"
     environment:
       PUID: "${PUID:-1000}"
       PGID: "${PGID:-1000}"
@@ -285,39 +285,28 @@ services:
     logging: *default-logging
     restart: unless-stopped
 
-  dnsmasq:
-    hostname: dnsmasq.${LAB_DOMAIN:-lab.home.arpa}
-    image: dockurr/dnsmasq:latest
-    container_name: dnsmasq
+  technitium:
+    hostname: technitium.${LAB_DOMAIN:-lab.home.arpa}
+    image: technitium/dns-server:15.6.0
+    container_name: technitium
     dns_search:
       - .
-    entrypoint:
-      - /sbin/tini
-      - --
-      - /usr/sbin/dnsmasq
-    command:
-      - --conf-file=/etc/dnsmasq.conf
-      - --keep-in-foreground
-      - --log-facility=-
-      - --no-resolv
-      - --hostsdir=/etc/dnsmasq-hosts.d
-      - --listen-address=${VMBR1_DNSMASQ_IP:-172.16.173.10}
-      - --dhcp-range=${VMBR1_DHCP_RANGE:-172.16.173.100,172.16.173.199,255.255.255.0,12h}
-      - --domain=${LAB_DOMAIN:-lab.home.arpa}
-      - --server=${DNS_UPSTREAM:-127.0.0.11}
+    environment:
+      DNS_SERVER_DOMAIN: "technitium.${LAB_DOMAIN:-lab.home.arpa}"
+      DNS_SERVER_ADMIN_PASSWORD: "${TECHNITIUM_ADMIN_PASSWORD:?set TECHNITIUM_ADMIN_PASSWORD in .env}"
+      DNS_SERVER_WEB_SERVICE_HTTP_PORT: "5380"
     cap_add:
       - NET_RAW
       - NET_ADMIN
     networks:
       default: {}
       vmbr1:
-        ipv4_address: ${VMBR1_DNSMASQ_IP:-172.16.173.10}
+        ipv4_address: ${TECHNITIUM_VMBR1_IP:-172.16.173.10}
         aliases:
-          - dnsmasq.${LAB_DOMAIN:-lab.home.arpa}
+          - technitium.${LAB_DOMAIN:-lab.home.arpa}
+          - dns.${LAB_DOMAIN:-lab.home.arpa}
     volumes:
-      - ./dnsmasq/dnsmasq.conf:/etc/dnsmasq.conf:ro
-      - ./dnsmasq/leases:/var/lib/dnsmasq
-      - ${DNSMASQ_HOSTS_DIR:-./dnsmasq/hosts.d}:/etc/dnsmasq-hosts.d:ro
+      - ./storage/technitium:/etc/dns
     logging: *default-logging
     restart: unless-stopped
 
@@ -334,7 +323,7 @@ services:
       DOCKER_STEPCA_INIT_PROVISIONER_NAME: "admin"
       DOCKER_STEPCA_INIT_ADDRESS: ":9000"
     dns:
-      - ${VMBR1_DNSMASQ_IP:-172.16.173.10}
+      - ${TECHNITIUM_VMBR1_IP:-172.16.173.10}
     networks:
       default:
         aliases:

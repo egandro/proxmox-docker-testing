@@ -51,7 +51,7 @@ HAProxy VM that can move between PVE nodes.
 - One Alpine VM `garage-haproxy` (`40201`) with HAProxy and the lab CA package,
   started from the shared Alpine template `40010`.
 - `https://garage.lab.home.arpa` resolves to `GARAGE_HAPROXY_IP`
-  (`172.16.173.21`) on `vmbr1`. `https://garage-ui.lab.home.arpa` goes to the
+  (`172.16.173.21`) on `vmbr1`. `https://garage-admin.lab.home.arpa` goes to the
   same HAProxy `:443` and is routed by Host header to Garage's built-in web
   admin UI on the nodes' admin API `:3903`; log in with `GARAGE_ADMIN_TOKEN`
   from `storage/garage/secrets.env`. HAProxy terminates TLS with the lab wildcard

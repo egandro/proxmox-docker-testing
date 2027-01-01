@@ -1,7 +1,7 @@
-.PHONY: enforce-password pbs-guard start deploy-ca prepare stop teardown clean mrproper ps logs check network pve-cluster certs pbs cephfs pdm ntfy garage garage-uninstall garage-unninstall garage-haproxy garage-haproxy-uninstall images ca-packages ca-packages-if-needed renew proxmox-monitoring-token
+.PHONY: enforce-password pbs-guard start deploy-ca prepare stop teardown clean mrproper ps logs check network technitium pve-cluster certs pbs cephfs pdm ntfy garage garage-uninstall garage-unninstall garage-haproxy garage-haproxy-uninstall images ca-packages ca-packages-if-needed renew proxmox-monitoring-token
 
 # up: deploy-ca network pve-cluster certs pbs pdm ntfy
-up: deploy-ca network pve-cluster certs pbs ntfy
+up: deploy-ca network technitium pve-cluster certs pbs ntfy
 
 start: enforce-password
 	@docker volume create capmox-registry-data >/dev/null
@@ -55,6 +55,12 @@ pbs-guard:
 
 network:
 	./scripts/vmbr1.sh host
+
+# Apply config/technitium.json (created from config/technitium.example.json if
+# missing) to Technitium DNS Server through its REST API.
+technitium: enforce-password
+	docker compose up -d technitium
+	./scripts/technitium.sh
 
 pve-cluster:
 	./scripts/pve-cluster.sh

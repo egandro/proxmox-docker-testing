@@ -75,3 +75,128 @@ HAProxy VM that can move between PVE nodes.
   local per-VM disks with Garage's own replication, not on CephFS.
 - HAProxy is a single VM (PVE HA restart/migration, not active/active); two
   HAProxy VMs with keepalived would remove the restart gap if needed later.
+
+## Using Garage as S3 endpoint for Proxmox Backup Server (PBS)
+
+PBS 4.2+ supports S3-backed datastores (`Configuration > Remotes > S3
+Endpoints`, then a datastore with type S3 plus a local cache path). PBS does
+not create the bucket or the access key, so create both in Garage first.
+
+### 1. Create bucket and S3 key in Garage
+
+The CLI tool is **`garage`** (`/usr/bin/garage`), the Garage admin CLI shipped
+by Alpine's `garage` package on every Garage VM. You do not install anything
+on the host or on PBS: SSH into any Garage VM and run `garage` there with its
+config file `/etc/garage/garage.toml`.
+
+```bash
+ssh root@172.16.173.31
+garage -c /etc/garage/garage.toml bucket create pbs-backups
+garage -c /etc/garage/garage.toml key create pbs-key
+garage -c /etc/garage/garage.toml bucket allow \
+  --read --write --owner pbs-backups --key pbs-key
+garage -c /etc/garage/garage.toml key info --show-secret pbs-key
+```
+
+Or from the host in one line:
+
+```bash
+ssh root@172.16.173.31 'garage -c /etc/garage/garage.toml bucket create pbs-backups'
+```
+
+The S3 endpoint itself is `https://garage.lab.home.arpa` (HAProxy,
+`172.16.173.21:443`), region `garage`. Garage's own documentation for these
+steps:
+
+- Garage CLI reference (bucket/key/node/layout commands):
+  <https://garagehq.deuxfleurs.fr/documentation/reference-manual/cli/>
+- Creating buckets and keys (Quick Start):
+  <https://garagehq.deuxfleurs.fr/documentation/quick-start/#creating-buckets-and-keys>
+- Garage Admin API (alternative to SSH + CLI):
+  <https://garagehq.deuxfleurs.fr/documentation/reference-manual/admin-api/>
+- PBS S3 datastore documentation:
+  <https://pbs.proxmox.com/docs/storage.html#datastores-with-s3-backend>
+- PBS command syntax (`s3 endpoint create`, `datastore create`):
+  <https://pbs.proxmox.com/docs/command-syntax.html>
+
+The `key info --show-secret` output gives the **Key ID** (access key,
+`GK...`) and **Secret key**; the secret is not shown again by `key list`.
+
+### 2. Register the S3 endpoint in PBS
+
+TLS fingerprint of the HAProxy wildcard certificate (PBS pins the certificate
+instead of trusting the lab CA):
+
+```bash
+openssl s_client -connect 172.16.173.21:443 \
+  -servername garage.lab.home.arpa </dev/null 2>/dev/null |
+  openssl x509 -noout -fingerprint -sha256
+```
+
+In the PBS UI: **Configuration → Remotes → S3 Endpoints → Add**:
+
+| Field | Value |
+| --- | --- |
+| ID | `garage` |
+| Endpoint | `172.16.173.21` (or `garage.lab.home.arpa` if PBS resolves lab DNS) |
+| Port | `443` |
+| Path Style | enabled |
+| Region | `garage` |
+| Access Key | Key ID (`GK...`) from step 1 |
+| Secret Key | Secret key from step 1 |
+| Fingerprint | output of the `openssl` command above |
+
+Equivalent CLI (run on the PBS host/container):
+
+```bash
+proxmox-backup-manager s3 endpoint create garage \
+  --endpoint 172.16.173.21 --port 443 \
+  --access-key 'GK...' --secret-key '...' \
+  --region garage --path-style true \
+  --fingerprint 'XX:XX:...'
+```
+
+Renewing the lab wildcard certificate (`make certs`) changes this fingerprint;
+update the PBS endpoint afterwards (or trust the lab CA in PBS).
+
+### 3. Create the S3-backed datastore
+
+PBS requires a local cache for an S3 datastore (directory or dedicated disk,
+64–128 GiB recommended for larger backups), separate from the bucket. In the
+PBS UI: **Add Datastore** with Type `S3`, Local Cache path, S3 Endpoint
+`garage`, Bucket `pbs-backups`.
+
+CLI equivalent (the path is the local cache, not the data location):
+
+```bash
+proxmox-backup-manager datastore create pbs-s3 /mnt/datastore/pbs-s3-cache \
+  --backend 'type=s3,client=garage,bucket=pbs-backups'
+```
+
+The datastore name (`pbs-s3`) is also the object prefix inside the bucket, so
+multiple datastores can share `pbs-backups`. Permissions needed on the key:
+get, put, list and delete objects (the `--read --write --owner` grant above).
+
+### 4. Sync existing local backups to the S3 datastore
+
+A same-PBS sync job copies snapshots from the existing local datastore
+(`data`) into the S3-backed datastore (`pbs-s3`). It is a local-to-local job:
+**leave `--remote` empty** (the UI "Remote" fields stay empty; those are for
+syncing to/from another PBS instance). `--store` is the target (S3) datastore,
+`--remote-store` is the source (local) datastore:
+
+```bash
+proxmox-backup-manager sync-job create pbs-s3-sync \
+  --store pbs-s3 \
+  --remote-store data \
+  --schedule daily \
+  --remove-vanished false \
+  --comment 'copy local data datastore to S3 (Garage)'
+
+proxmox-backup-manager sync-job run pbs-s3-sync
+```
+
+`--remove-vanished false` keeps S3 copies when snapshots are deleted locally
+(ransomware/prune safety); prune the S3 datastore separately with its own
+prune job. `sync-job list` / `sync-job show pbs-s3-sync` verify the job; the
+run output ends with `TASK OK`.

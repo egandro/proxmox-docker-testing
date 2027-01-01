@@ -155,6 +155,10 @@ services:
     container_name: pbs
     dns_search:
       - .
+    dns:
+      - "${VMBR1_DNSMASQ_IP:-172.16.173.10}"
+    post_start:
+      - command: /bin/sh -c 'cp /usr/local/share/lab-ca/root_ca.crt /usr/local/share/ca-certificates/lab-ca.crt && update-ca-certificates >/dev/null 2>&1'
     depends_on:
       step-ca:
         condition: service_healthy
@@ -177,6 +181,7 @@ services:
       - ./storage/pbs/config:/etc/proxmox-backup
       - ./storage/pbs/data:/var/lib/proxmox-backup
       - ./scripts:/usr/local/bin/scripts:ro
+      - ./step-ca/public/root_ca.crt:/usr/local/share/lab-ca/root_ca.crt:ro
       - *proxmox-authorized-key
     logging: *default-logging
     restart: unless-stopped

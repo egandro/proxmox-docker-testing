@@ -205,3 +205,73 @@ proxmox-backup-manager sync-job run pbs-s3-sync
 (ransomware/prune safety); prune the S3 datastore separately with its own
 prune job. `sync-job list` / `sync-job show pbs-s3-sync` verify the job; the
 run output ends with `TASK OK`.
+
+## rclone (S3 CLI/GUI client)
+
+rclone uses a Garage **S3 key** (Key ID + Secret key), not the web admin
+`admin_token` (that token is only for the Garage web admin UI/Admin API).
+
+Create a key and grant it access to a bucket (on any Garage node), or reuse an
+existing key such as `pbs-key`:
+
+```bash
+ssh root@172.16.173.31
+garage -c /etc/garage/garage.toml key create rclone
+garage -c /etc/garage/garage.toml key info --show-secret rclone   # Key ID + Secret key
+garage -c /etc/garage/garage.toml bucket allow \
+  --read --write --owner pbs-backups --key rclone
+```
+
+Configure a local rclone remote (non-interactive):
+
+```bash
+rclone config create garage s3 \
+  provider Other \
+  access_key_id 'GK...' \
+  secret_access_key '...' \
+  endpoint 'https://garage.lab.home.arpa' \
+  region garage \
+  force_path_style true
+```
+
+- Plain HTTP via a Garage node instead of HAProxy TLS:
+  `endpoint 'http://172.16.173.31:3900'`.
+- Interactive setup: `rclone config` → `n` (new remote) → `s3` → provider
+  `Other` → enter Access Key ID / Secret Access Key → endpoint
+  `https://garage.lab.home.arpa` (or node `http://...:3900`) → region `garage`
+  → force path style `true`.
+- `https://garage.lab.home.arpa` uses the step-ca wildcard certificate; point
+  rclone at the lab root CA (`rclone --ca-cert step-ca/public/root_ca.crt ...`)
+  or use the plain HTTP node endpoint.
+
+Usage examples:
+
+```bash
+rclone ls garage:pbs-backups
+rclone lsd garage:
+rclone copy ./file.txt garage:pbs-backups/
+rclone mount garage:pbs-backups /mnt/garage --vfs-cache-mode writes
+```
+
+Optional web UI for rclone: `rclone rcd --rc-web-gui` (https://rclone.org/gui/).
+
+Notes:
+- Garage runs on Alpine VMs inside Proxmox, not in a Docker container, so the
+  `garage` CLI is not a `docker exec` command. From the host run it over SSH:
+
+  ```bash
+  ssh root@172.16.173.31 'garage -c /etc/garage/garage.toml key create rclone'
+  ssh root@172.16.173.31 'garage -c /etc/garage/garage.toml key info --show-secret rclone'
+  ssh root@172.16.173.31 'garage -c /etc/garage/garage.toml bucket allow --read --write --owner pbs-backups --key rclone'
+  ```
+
+- rclone itself can be run from the host (above) or via its Docker image, with
+  the same S3 key/secret (not the Garage admin token):
+
+  ```bash
+  docker run --rm -v ~/.config/rclone:/config/rclone \
+    rclone/rclone config create garage s3 \
+    provider Other access_key_id 'GK...' secret_access_key '...' \
+    endpoint 'https://garage.lab.home.arpa' region garage force_path_style true
+  docker run --rm -v ~/.config/rclone:/config/rclone rclone/rclone ls garage:pbs-backups
+  ```

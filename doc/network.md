@@ -251,6 +251,8 @@ Add the exposed services to `/etc/hosts` on your workstation:
 ```text
 172.16.173.200 gitlab.lab.home.arpa
 172.16.173.201 registry.lab.home.arpa
+172.16.173.223 cnpg-rw.lab.home.arpa
+172.16.173.224 cnpg-ro.lab.home.arpa
 ```
 
 Keep the MetalLB range outside `VMBR1_DHCP_RANGE` (default `.100-.199`).

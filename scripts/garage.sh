@@ -148,13 +148,14 @@ ensure_template() {
   local pve="$1" tpl
   tpl="$(template_vmid "$pve")"
   if pve_exec "$pve" "qm config $tpl >/dev/null 2>&1" && pve_exec "$pve" "qm config $tpl" | grep -q '^scsi0:'; then
+    pve_exec "$pve" "qm set $tpl --tags 'garage,pinned-${pve}'" >/dev/null 2>&1 || true
     return 0
   fi
   if pve_exec "$pve" "qm config $tpl >/dev/null 2>&1"; then
     pve_exec "$pve" "qm destroy $tpl --purge 1 --destroy-unreferenced-disks 1 --skiplock 1" >/dev/null 2>&1 || true
   fi
   log "$pve: creating Garage Alpine template $tpl"
-  pve_exec "$pve" "qm create $tpl --name garage-alpine-template --memory 512 --cores 1 --ostype l26 --scsihw virtio-scsi-single --net0 virtio,bridge=vmbr0 --net1 virtio,bridge=${BRIDGE} --serial0 socket --vga serial0 --agent enabled=1 --onboot 0 --tags garage,template"
+  pve_exec "$pve" "qm create $tpl --name garage-alpine-template --memory 512 --cores 1 --ostype l26 --scsihw virtio-scsi-single --net0 virtio,bridge=vmbr0 --net1 virtio,bridge=${BRIDGE} --serial0 socket --vga serial0 --agent enabled=1 --onboot 0 --tags 'garage,pinned-${pve}'"
   pve_exec "$pve" "cat > /storage/local-zfs/garage-alpine.qcow2" < "$IMAGE_FILE"
   local out volume
   out="$(pve_exec "$pve" "qm disk import $tpl /storage/local-zfs/garage-alpine.qcow2 local-zfs --format qcow2" 2>&1)" || die "disk import failed on $pve: $out"
@@ -177,8 +178,9 @@ ensure_vm() {
   if ! pve_exec "$pve" "qm config $vmid >/dev/null 2>&1"; then
     log "$pve: creating $name (VM $vmid, $ip, ${VM_RAM_MB} MiB, ${ROOT_DISK_GB}G root, ${DATA_DISK_GB}G data)"
     pve_exec "$pve" "qm clone $tpl $vmid --name $name --full 1 --storage local-zfs"
-    pve_exec "$pve" "qm set $vmid --memory $VM_RAM_MB --cores $VM_CORES --onboot 1 --tags garage"
+    pve_exec "$pve" "qm set $vmid --memory $VM_RAM_MB --cores $VM_CORES --onboot 1"
   fi
+  pve_exec "$pve" "qm set $vmid --tags 'garage,pinned-${pve}'" >/dev/null
   if ! pve_exec "$pve" "qm config $vmid" | grep -q '^ide2:'; then
     pve_exec "$pve" "qm set $vmid --ide2 local-zfs:cloudinit --boot order=scsi0 --ciuser root --sshkeys /storage/local-zfs/garage-authorized_keys --ipconfig0 ip=dhcp --ipconfig1 'ip=${ip}/${PREFIX_LEN}' --nameserver ${DNS_SERVER}"
   fi

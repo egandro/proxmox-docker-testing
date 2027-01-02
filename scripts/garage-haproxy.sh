@@ -86,6 +86,7 @@ ensure_state_dir() {
 ensure_template() {
   local tpl="$HAPROXY_TEMPLATE_VMID" node="$HAPROXY_NODE"
   if pve_exec "$node" "qm config $tpl >/dev/null 2>&1" && pve_exec "$node" "qm config $tpl" | grep -q '^scsi0:'; then
+    pve_exec "$node" "qm set $tpl --tags 'garage,haproxy,pinned-${node}'" >/dev/null 2>&1 || true
     return 0
   fi
   if pve_exec "$node" "qm config $tpl >/dev/null 2>&1"; then
@@ -93,7 +94,7 @@ ensure_template() {
   fi
   log "$node: creating HAProxy Alpine template $tpl on $HAPROXY_STORAGE"
   pve_exec "$node" "cat > /storage/local-zfs/garage-alpine.qcow2" < "$IMAGE_FILE"
-  pve_exec "$node" "qm create $tpl --name garage-haproxy-template --memory 512 --cores 1 --ostype l26 --scsihw virtio-scsi-single --net0 virtio,bridge=vmbr0 --net1 virtio,bridge=${S3_BRIDGE} --net2 virtio,bridge=${ADMIN_BRIDGE} --net3 virtio,bridge=${FABRIC_BRIDGE} --serial0 socket --vga serial0 --agent enabled=1 --onboot 0 --tags garage,haproxy,template"
+  pve_exec "$node" "qm create $tpl --name garage-haproxy-template --memory 512 --cores 1 --ostype l26 --scsihw virtio-scsi-single --net0 virtio,bridge=vmbr0 --net1 virtio,bridge=${S3_BRIDGE} --net2 virtio,bridge=${ADMIN_BRIDGE} --net3 virtio,bridge=${FABRIC_BRIDGE} --serial0 socket --vga serial0 --agent enabled=1 --onboot 0 --tags 'garage,haproxy,pinned-${node}'"
   local out volume
   out="$(pve_exec "$node" "qm disk import $tpl /storage/local-zfs/garage-alpine.qcow2 $HAPROXY_STORAGE --format raw" 2>&1)" || die "disk import to $HAPROXY_STORAGE failed: $out"
   pve_exec "$node" "rm -f /storage/local-zfs/garage-alpine.qcow2" >/dev/null 2>&1 || true
@@ -111,10 +112,11 @@ ensure_vm() {
   if ! pve_exec "$node" "qm config $vmid >/dev/null 2>&1"; then
     log "$node: cloning HAProxy VM $vmid on $HAPROXY_STORAGE (shared Ceph RBD)"
     pve_exec "$node" "qm clone $tpl $vmid --name garage-haproxy --full 1 --storage $HAPROXY_STORAGE"
-    pve_exec "$node" "qm set $vmid --memory $HAPROXY_RAM_MB --cores $HAPROXY_CORES --onboot 1 --tags garage,haproxy"
+    pve_exec "$node" "qm set $vmid --memory $HAPROXY_RAM_MB --cores $HAPROXY_CORES --onboot 1"
     pve_exec "$node" "qm set $vmid --ide2 ${HAPROXY_STORAGE}:cloudinit --boot order=scsi0 --ciuser root --sshkeys /storage/local-zfs/garage-authorized_keys --ipconfig0 ip=dhcp --ipconfig1 'ip=${HAPROXY_IP}/${PREFIX_LEN}' --ipconfig2 'ip=${HAPROXY_ADMIN_IP}/${PREFIX_LEN}' --ipconfig3 'ip=${HAPROXY_FABRIC_IP}/${PREFIX_LEN}' --nameserver ${DNS_SERVER}"
     pve_exec "$node" "qm set $vmid --net0 virtio,bridge=vmbr0 --net1 virtio,bridge=${S3_BRIDGE} --net2 virtio,bridge=${ADMIN_BRIDGE} --net3 virtio,bridge=${FABRIC_BRIDGE}"
   fi
+  pve_exec "$node" "qm set $vmid --tags 'garage,haproxy,pinned-${node}'" >/dev/null
   if ! pve_exec "$node" "qm status $vmid" | grep -q running; then
     pve_exec "$node" "qm start $vmid" >/dev/null
   fi

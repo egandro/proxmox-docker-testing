@@ -35,22 +35,26 @@ services:
     networks:
       default: {}
       vmbr1:
-        ipv4_address: ${PVE1_VMBR1_IP:-172.16.173.11}
+        ipv4_address: ${PVE1_VMBR1_IP:-172.16.10.11}
+        mac_address: ${PVE1_VMBR1_MAC:-02:50:56:11:01:01}
         aliases:
           - pve1.${LAB_DOMAIN:-lab.home.arpa}
       vmbr2:
-        ipv4_address: ${PVE1_VMBR2_IP:-172.16.174.11}
+        ipv4_address: ${PVE1_VMBR2_IP:-172.16.20.11}
+        mac_address: ${PVE1_VMBR2_MAC:-02:50:56:11:01:02}
       vmbr3:
-        ipv4_address: ${PVE1_VMBR3_IP:-172.16.175.11}
+        ipv4_address: ${PVE1_VMBR3_IP:-172.16.30.11}
+        mac_address: ${PVE1_VMBR3_MAC:-02:50:56:11:01:03}
       vmbr4:
-        ipv4_address: ${PVE1_VMBR4_IP:-172.16.176.11}
+        ipv4_address: ${PVE1_VMBR4_IP:-172.16.40.11}
+        mac_address: ${PVE1_VMBR4_MAC:-02:50:56:11:01:04}
     pre_start:
       - command: /bin/bash /usr/local/bin/scripts/cephfs-loop.sh attach pve1
     post_start:
-      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr1 ${PVE1_VMBR1_IP:-172.16.173.11} ${PVE1_VMBR1_IP:-172.16.173.11}/${VMBR1_PREFIX:-24}
-      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr2 ${PVE1_VMBR2_IP:-172.16.174.11} ${PVE1_VMBR2_IP:-172.16.174.11}/${VMBR2_PREFIX:-24}
-      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr3 ${PVE1_VMBR3_IP:-172.16.175.11}
-      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr4 ${PVE1_VMBR4_IP:-172.16.176.11}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr1 ${PVE1_VMBR1_IP:-172.16.10.11} ${PVE1_VMBR1_IP:-172.16.10.11}/${VMBR1_PREFIX:-24}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr2 ${PVE1_VMBR2_IP:-172.16.20.11} ${PVE1_VMBR2_IP:-172.16.20.11}/${VMBR2_PREFIX:-24}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr3 ${PVE1_VMBR3_IP:-172.16.30.11}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr4 ${PVE1_VMBR4_IP:-172.16.40.11}
     environment:
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
@@ -64,9 +68,9 @@ services:
       - ./storage/pve1/config:/var/lib/pve-cluster
       - ./storage/pve1/corosync:/etc/corosync
       - ./storage/pve1/ceph:/var/lib/ceph
-      - ./storage/fakeloops:/storage/fakeloops
+      - ./storage/pve1/fakeloops:/storage/fakeloops
       - ./storage/talos-images:/storage/talos-images
-      - ./storage/local-zfs-pve1:/storage/local-zfs
+      - ./storage/pve1/zfs-local:/storage/local-zfs
       - /lib/modules:/lib/modules:ro
       - ./scripts:/usr/local/bin/scripts:ro
       - *proxmox-authorized-key
@@ -87,22 +91,26 @@ services:
     networks:
       default: {}
       vmbr1:
-        ipv4_address: ${PVE2_VMBR1_IP:-172.16.173.12}
+        ipv4_address: ${PVE2_VMBR1_IP:-172.16.10.12}
+        mac_address: ${PVE2_VMBR1_MAC:-02:50:56:12:01:01}
         aliases:
           - pve2.${LAB_DOMAIN:-lab.home.arpa}
       vmbr2:
-        ipv4_address: ${PVE2_VMBR2_IP:-172.16.174.12}
+        ipv4_address: ${PVE2_VMBR2_IP:-172.16.20.12}
+        mac_address: ${PVE2_VMBR2_MAC:-02:50:56:12:01:02}
       vmbr3:
-        ipv4_address: ${PVE2_VMBR3_IP:-172.16.175.12}
+        ipv4_address: ${PVE2_VMBR3_IP:-172.16.30.12}
+        mac_address: ${PVE2_VMBR3_MAC:-02:50:56:12:01:03}
       vmbr4:
-        ipv4_address: ${PVE2_VMBR4_IP:-172.16.176.12}
+        ipv4_address: ${PVE2_VMBR4_IP:-172.16.40.12}
+        mac_address: ${PVE2_VMBR4_MAC:-02:50:56:12:01:04}
     pre_start:
       - command: /bin/bash /usr/local/bin/scripts/cephfs-loop.sh attach pve2
     post_start:
-      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr1 ${PVE2_VMBR1_IP:-172.16.173.12} ${PVE2_VMBR1_IP:-172.16.173.12}/${VMBR1_PREFIX:-24}
-      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr2 ${PVE2_VMBR2_IP:-172.16.174.12} ${PVE2_VMBR2_IP:-172.16.174.12}/${VMBR2_PREFIX:-24}
-      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr3 ${PVE2_VMBR3_IP:-172.16.175.12}
-      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr4 ${PVE2_VMBR4_IP:-172.16.176.12}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr1 ${PVE2_VMBR1_IP:-172.16.10.12} ${PVE2_VMBR1_IP:-172.16.10.12}/${VMBR1_PREFIX:-24}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr2 ${PVE2_VMBR2_IP:-172.16.20.12} ${PVE2_VMBR2_IP:-172.16.20.12}/${VMBR2_PREFIX:-24}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr3 ${PVE2_VMBR3_IP:-172.16.30.12}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr4 ${PVE2_VMBR4_IP:-172.16.40.12}
     environment:
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
@@ -116,9 +124,9 @@ services:
       - ./storage/pve2/config:/var/lib/pve-cluster
       - ./storage/pve2/corosync:/etc/corosync
       - ./storage/pve2/ceph:/var/lib/ceph
-      - ./storage/fakeloops:/storage/fakeloops
+      - ./storage/pve2/fakeloops:/storage/fakeloops
       - ./storage/talos-images:/storage/talos-images
-      - ./storage/local-zfs-pve2:/storage/local-zfs
+      - ./storage/pve2/zfs-local:/storage/local-zfs
       - /lib/modules:/lib/modules:ro
       - ./scripts:/usr/local/bin/scripts:ro
       - *proxmox-authorized-key
@@ -139,22 +147,26 @@ services:
     networks:
       default: {}
       vmbr1:
-        ipv4_address: ${PVE3_VMBR1_IP:-172.16.173.13}
+        ipv4_address: ${PVE3_VMBR1_IP:-172.16.10.13}
+        mac_address: ${PVE3_VMBR1_MAC:-02:50:56:13:01:01}
         aliases:
           - pve3.${LAB_DOMAIN:-lab.home.arpa}
       vmbr2:
-        ipv4_address: ${PVE3_VMBR2_IP:-172.16.174.13}
+        ipv4_address: ${PVE3_VMBR2_IP:-172.16.20.13}
+        mac_address: ${PVE3_VMBR2_MAC:-02:50:56:13:01:02}
       vmbr3:
-        ipv4_address: ${PVE3_VMBR3_IP:-172.16.175.13}
+        ipv4_address: ${PVE3_VMBR3_IP:-172.16.30.13}
+        mac_address: ${PVE3_VMBR3_MAC:-02:50:56:13:01:03}
       vmbr4:
-        ipv4_address: ${PVE3_VMBR4_IP:-172.16.176.13}
+        ipv4_address: ${PVE3_VMBR4_IP:-172.16.40.13}
+        mac_address: ${PVE3_VMBR4_MAC:-02:50:56:13:01:04}
     pre_start:
       - command: /bin/bash /usr/local/bin/scripts/cephfs-loop.sh attach pve3
     post_start:
-      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr1 ${PVE3_VMBR1_IP:-172.16.173.13} ${PVE3_VMBR1_IP:-172.16.173.13}/${VMBR1_PREFIX:-24}
-      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr2 ${PVE3_VMBR2_IP:-172.16.174.13} ${PVE3_VMBR2_IP:-172.16.174.13}/${VMBR2_PREFIX:-24}
-      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr3 ${PVE3_VMBR3_IP:-172.16.175.13}
-      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr4 ${PVE3_VMBR4_IP:-172.16.176.13}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr1 ${PVE3_VMBR1_IP:-172.16.10.13} ${PVE3_VMBR1_IP:-172.16.10.13}/${VMBR1_PREFIX:-24}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr2 ${PVE3_VMBR2_IP:-172.16.20.13} ${PVE3_VMBR2_IP:-172.16.20.13}/${VMBR2_PREFIX:-24}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr3 ${PVE3_VMBR3_IP:-172.16.30.13}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr4 ${PVE3_VMBR4_IP:-172.16.40.13}
     environment:
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
@@ -168,9 +180,9 @@ services:
       - ./storage/pve3/config:/var/lib/pve-cluster
       - ./storage/pve3/corosync:/etc/corosync
       - ./storage/pve3/ceph:/var/lib/ceph
-      - ./storage/fakeloops:/storage/fakeloops
+      - ./storage/pve3/fakeloops:/storage/fakeloops
       - ./storage/talos-images:/storage/talos-images
-      - ./storage/local-zfs-pve3:/storage/local-zfs
+      - ./storage/pve3/zfs-local:/storage/local-zfs
       - /lib/modules:/lib/modules:ro
       - ./scripts:/usr/local/bin/scripts:ro
       - *proxmox-authorized-key
@@ -186,7 +198,7 @@ services:
     dns_search:
       - .
     dns:
-      - "${TECHNITIUM_VMBR1_IP:-172.16.173.10}"
+      - "${TECHNITIUM_VMBR1_IP:-172.16.10.10}"
     post_start:
       - command: /bin/sh -c 'cp /usr/local/share/lab-ca/root_ca.crt /usr/local/share/ca-certificates/lab-ca.crt && update-ca-certificates >/dev/null 2>&1'
     depends_on:
@@ -195,11 +207,11 @@ services:
     networks:
       default: {}
       vmbr1:
-        ipv4_address: ${PBS_VMBR1_IP:-172.16.173.14}
+        ipv4_address: ${PBS_VMBR1_IP:-172.16.10.14}
         aliases:
           - pbs.${LAB_DOMAIN:-lab.home.arpa}
       vmbr3:
-        ipv4_address: ${PBS_VMBR3_IP:-172.16.175.14}
+        ipv4_address: ${PBS_VMBR3_IP:-172.16.30.14}
     environment:
       TZ: "UTC"
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
@@ -237,7 +249,7 @@ services:
 #         aliases:
 #           - pdm.${LAB_DOMAIN:-lab.home.arpa}
 #       vmbr1:
-#         ipv4_address: ${PDM_VMBR1_IP:-172.16.173.15}
+#         ipv4_address: ${PDM_VMBR1_IP:-172.16.10.15}
 #     volumes:
 #       - ./storage/pdm/config:/etc/proxmox-datacenter-manager
 #       - ./storage/pdm/data:/var/lib/proxmox-datacenter-manager
@@ -268,7 +280,7 @@ services:
     networks:
       default: {}
       vmbr1:
-        ipv4_address: ${NTFY_VMBR1_IP:-172.16.173.17}
+        ipv4_address: ${NTFY_VMBR1_IP:-172.16.10.17}
         aliases:
           - ntfy.${LAB_DOMAIN:-lab.home.arpa}
     ports:
@@ -294,7 +306,7 @@ services:
     dns_opt:
       - ndots:1
     dns:
-      - "${TECHNITIUM_VMBR1_IP:-172.16.173.10}"
+      - "${TECHNITIUM_VMBR1_IP:-172.16.10.10}"
     environment:
       PUID: "${PUID:-1000}"
       PGID: "${PGID:-1000}"
@@ -308,11 +320,11 @@ services:
     networks:
       default: {}
       vmbr1:
-        ipv4_address: ${JUMPHOST_VMBR1_IP:-172.16.173.20}
+        ipv4_address: ${JUMPHOST_VMBR1_IP:-172.16.10.20}
         aliases:
           - jump.${LAB_DOMAIN:-lab.home.arpa}
       vmbr3:
-        ipv4_address: ${JUMPHOST_VMBR3_IP:-172.16.175.20}
+        ipv4_address: ${JUMPHOST_VMBR3_IP:-172.16.30.20}
     volumes:
       - ./storage/jumphost:/config
       - *jumphost-authorized-key
@@ -335,12 +347,12 @@ services:
     networks:
       default: {}
       vmbr1:
-        ipv4_address: ${TECHNITIUM_VMBR1_IP:-172.16.173.10}
+        ipv4_address: ${TECHNITIUM_VMBR1_IP:-172.16.10.10}
         aliases:
           - technitium.${LAB_DOMAIN:-lab.home.arpa}
           - dns.${LAB_DOMAIN:-lab.home.arpa}
       vmbr3:
-        ipv4_address: ${TECHNITIUM_VMBR3_IP:-172.16.175.10}
+        ipv4_address: ${TECHNITIUM_VMBR3_IP:-172.16.30.10}
     volumes:
       - ./storage/technitium:/etc/dns
     logging: *default-logging
@@ -359,11 +371,11 @@ services:
       DOCKER_STEPCA_INIT_PROVISIONER_NAME: "admin"
       DOCKER_STEPCA_INIT_ADDRESS: ":9000"
     dns:
-      - ${TECHNITIUM_VMBR1_IP:-172.16.173.10}
+      - ${TECHNITIUM_VMBR1_IP:-172.16.10.10}
     networks:
       default: {}
       vmbr1:
-        ipv4_address: ${STEPCA_VMBR1_IP:-172.16.173.16}
+        ipv4_address: ${STEPCA_VMBR1_IP:-172.16.10.16}
         aliases:
           - ca.${LAB_DOMAIN:-lab.home.arpa}
     ports:
@@ -383,7 +395,7 @@ services:
     networks:
       default: {}
       vmbr1:
-        ipv4_address: ${CAPMOX_REGISTRY_VMBR1_IP:-172.16.173.250}
+        ipv4_address: ${CAPMOX_REGISTRY_VMBR1_IP:-172.16.10.250}
     volumes:
       - ./step-ca/certs:/certs:ro
       - capmox-registry-data:/var/lib/registry
@@ -395,22 +407,22 @@ networks:
     internal: true
     ipam:
       config:
-        - subnet: "${VMBR1_SUBNET:-172.16.173.0/24}"
+        - subnet: "${VMBR1_SUBNET:-172.16.10.0/24}"
   vmbr2:
     internal: true
     ipam:
       config:
-        - subnet: "${VMBR2_SUBNET:-172.16.174.0/24}"
+        - subnet: "${VMBR2_SUBNET:-172.16.20.0/24}"
   vmbr3:
     internal: true
     ipam:
       config:
-        - subnet: "${VMBR3_SUBNET:-172.16.175.0/24}"
+        - subnet: "${VMBR3_SUBNET:-172.16.30.0/24}"
   vmbr4:
     internal: true
     ipam:
       config:
-        - subnet: "${VMBR4_SUBNET:-172.16.176.0/24}"
+        - subnet: "${VMBR4_SUBNET:-172.16.40.0/24}"
 
 volumes:
   capmox-registry-data:

@@ -20,7 +20,19 @@ osd_size="${CEPH_OSD_SIZE:-8G}"
 pg_num="${CEPHFS_PG_NUM:-32}"
 ceph_version="${CEPH_VERSION:-tentacle}"
 ceph_repository="${CEPH_REPOSITORY:-no-subscription}"
-ceph_network="${CEPH_NETWORK:-${VMBR2_SUBNET:-172.16.174.0/24}}"
+# shellcheck source=net-env.sh
+. "$root/scripts/net-env.sh"
+if [[ -n "${CEPH_NETWORK:-}" ]]; then
+  ceph_network="$CEPH_NETWORK"
+elif [[ -n "${VMBR2_SUBNET:-}" ]]; then
+  ceph_network="$VMBR2_SUBNET"
+else
+  ceph_network="$(bridge_subnet vmbr2 || true)"
+fi
+[[ -n "$ceph_network" ]] || {
+  echo "CEPH_NETWORK is not set and the vmbr2 Docker network was not found." >&2
+  exit 1
+}
 pool_size="${CEPH_POOL_SIZE:-2}"
 pool_min_size="${CEPH_POOL_MIN_SIZE:-1}"
 rbd_pool="${CEPH_RBD_POOL:-vms}"

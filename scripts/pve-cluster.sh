@@ -26,13 +26,23 @@ fi
 cluster="${CLUSTER_NAME:-lab}"
 pve_nodes="${PVE_NODES:-pve1 pve2 pve3}"
 
+# shellcheck source=net-env.sh
+. "$root/scripts/net-env.sh"
+
 node_ip() {
+  local var ip
   case "$1" in
-    pve1) echo "${PVE1_VMBR1_IP:-172.16.173.11}" ;;
-    pve2) echo "${PVE2_VMBR1_IP:-172.16.173.12}" ;;
-    pve3) echo "${PVE3_VMBR1_IP:-172.16.173.13}" ;;
+    pve1) var=PVE1_VMBR1_IP ;;
+    pve2) var=PVE2_VMBR1_IP ;;
+    pve3) var=PVE3_VMBR1_IP ;;
     *) echo "Unknown node: $1" >&2; return 1 ;;
   esac
+  ip="${!var:-}"
+  if [ -z "$ip" ]; then
+    ip="$(container_bridge_ip "$1" vmbr1)"
+  fi
+  [ -n "$ip" ] || { echo "Could not resolve $var for $1." >&2; return 1; }
+  printf '%s\n' "$ip"
 }
 
 for node in $pve_nodes; do

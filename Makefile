@@ -128,7 +128,7 @@ teardown:
 # use: sudo make clean
 clean: teardown
 	# Keep step-ca, ./storage/pbs and downloaded Talos images.
-	rm -rf ./storage/pve1 ./storage/pve2 ./storage/pve3 ./storage/pdm ./storage/jumphost ./storage/ntfy ./storage/fakeloops ./storage/local-zfs-pve* ./storage/garage
+	rm -rf ./storage/pve1 ./storage/pve2 ./storage/pve3 ./storage/pdm ./storage/jumphost ./storage/ntfy ./storage/garage
 
 # use: sudo make mrproper
 mrproper: teardown

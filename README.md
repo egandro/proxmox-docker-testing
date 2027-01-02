@@ -72,7 +72,7 @@ separate file via `JUMPHOST_AUTHORIZED_KEY`. See [doc/ssh.md](doc/ssh.md).
 Hint: an SSH config for lab hosts is in [doc/ssh.md](doc/ssh.md#hint).
 
 A local TLS registry container, `capmox-bugfix-registry`, listens on `vmbr1`
-at `172.16.173.250:5000`. It serves the CAPMOX bugfix image for `talos-test`;
+at `172.16.10.250:5000`. It serves the CAPMOX bugfix image for `talos-test`;
 TLS uses the lab wildcard certificate from `make certs`.
 
 ## Defaults
@@ -116,7 +116,7 @@ cp env.example .env
 | `make pbs` | Assign PBS storage |
 | `make cephfs` | Create experimental file-backed CephFS (requires a PVE cluster) |
 | `make pdm` | Register PDM with the PVE cluster/PBS |
-| `sudo make clean` | Remove PVE/PDM/jumphost/ntfy state, `fakeloops`, and `local-zfs-pve*` (keeps PBS and Talos images) |
+| `sudo make clean` | Remove PVE/PDM/jumphost/ntfy state, `fakeloops`, and per-PVE `zfs-local` storage (keeps PBS and Talos images) |
 | `sudo make mrproper` | Remove `./storage` and `./step-ca` entirely |
 
 ## Documentation

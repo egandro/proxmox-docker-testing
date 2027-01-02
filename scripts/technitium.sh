@@ -13,18 +13,21 @@ if [ -f ./.env ]; then
   set +a
 fi
 
-TECHNITIUM_VMBR1_IP="${TECHNITIUM_VMBR1_IP:-172.16.173.10}"
-TECHNITIUM_BIND_IP="${TECHNITIUM_BIND_IP:-127.0.0.9}"
+# shellcheck source=net-env.sh
+. "$root/scripts/net-env.sh"
+
 TECHNITIUM_HTTP_PORT="${TECHNITIUM_HTTP_PORT:-5380}"
 TECHNITIUM_ADMIN_PASSWORD="${TECHNITIUM_ADMIN_PASSWORD:-}"
 JSON_FILE="${TECHNITIUM_JSON:-$root/config/technitium.json}"
 EXAMPLE_FILE="$root/config/technitium.example.json"
-TECHNITIUM_VMBR1_IP="$(grep -E '^TECHNITIUM_VMBR1_IP=' .env 2>/dev/null | cut -d= -f2 || true)"
-TECHNITIUM_VMBR1_IP="${TECHNITIUM_VMBR1_IP:-172.16.173.10}"
-API="http://${TECHNITIUM_VMBR1_IP}:${TECHNITIUM_HTTP_PORT}/api"
 
 log() { printf '==> %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+TECHNITIUM_VMBR1_IP="${TECHNITIUM_VMBR1_IP:-$(container_bridge_ip technitium vmbr1)}"
+[[ -n "$TECHNITIUM_VMBR1_IP" ]] ||
+  die "TECHNITIUM_VMBR1_IP is not set and technitium is not attached to vmbr1"
+API="http://${TECHNITIUM_VMBR1_IP}:${TECHNITIUM_HTTP_PORT}/api"
 
 for cmd in curl jq; do
   command -v "$cmd" >/dev/null 2>&1 || die "required command not found: $cmd"

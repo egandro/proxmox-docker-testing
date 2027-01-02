@@ -60,18 +60,35 @@ has_addr() {
     awk -v cidr="$cidr" '$4 == cidr { found = 1 } END { exit !found }'
 }
 
-# Make the bridges rebuild themselves before Proxmox starts onboot VMs. This
-# covers container restarts that bypass Compose post_start (host reboot, plain
-# `docker restart`) and is recreated by post_start after a container recreate.
+# Make the bridges rebuild themselves early in boot, before networking or the
+# PVE cluster starts. The old pve-guests ExecStartPre hook depended on quorum
+# (firewall/SDN commit jobs), so a broken bridge could never be repaired.
 install_hook() {
-  local dir="/etc/systemd/system/pve-guests.service.d"
+  local unit="/etc/systemd/system/vmbr-restore.service"
+  local wants="/etc/systemd/system/sysinit.target.wants"
+  local legacy="/etc/systemd/system/pve-guests.service.d"
 
-  mkdir -p "$dir"
-  rm -f "$dir/10-vmbr1.conf"
-  cat > "$dir/10-vmbr.conf" <<EOF
+  mkdir -p "$wants"
+  cat > "$unit" <<'EOF'
+[Unit]
+Description=Restore Proxmox Docker bridge network
+DefaultDependencies=no
+After=local-fs.target pvenetcommit.service
+Before=networking.service corosync.service pve-cluster.service pvestatd.service pveproxy.service pve-guests.service
+ConditionPathExists=/etc/vmbr-bridges.conf
+
 [Service]
-ExecStartPre=/bin/bash /usr/local/bin/scripts/vmbr.sh restore
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/bash /usr/local/bin/scripts/vmbr.sh restore
+
+[Install]
+WantedBy=sysinit.target
 EOF
+  ln -sf "$unit" "$wants/vmbr-restore.service"
+  rm -f "$legacy/10-vmbr.conf" "$legacy/10-vmbr1.conf"
+  rmdir "$legacy" 2>/dev/null || true
+  systemctl daemon-reload 2>/dev/null || true
 }
 
 fix_hosts() {
@@ -175,14 +192,20 @@ link() {
 }
 
 restore() {
-  local bridge ip cidr mac dev
+  local bridge ip cidr mac dev line
+  local -a specs
 
   if [ ! -f "$state_file" ]; then
     echo "Missing $state_file; run 'make network'." >&2
     return 1
   fi
 
-  while read -r bridge ip cidr mac; do
+  # Never leave a stale bridge-ports stanza for ifupdown to apply later.
+  scrub_interfaces
+
+  mapfile -t specs < "$state_file"
+  for line in "${specs[@]}"; do
+    read -r bridge ip cidr mac <<< "$line"
     [ -n "$bridge" ] || continue
     [ "$cidr" = "-" ] && cidr=""
     [ "$mac" = "-" ] && mac=""
@@ -195,7 +218,7 @@ restore() {
     fix_hosts "$bridge" "$ip"
     save_spec "$bridge" "$ip" "$cidr" "$mac"
     do_link "$bridge" "$ip" "$cidr" "$mac"
-  done < "$state_file"
+  done
 }
 
 lock() {
@@ -245,56 +268,53 @@ ensure_comment() {
   rm -f "$tmp"
 }
 
-config() {
-  local bridge="$1" cidr="${2:-}" dev tmp comment
+write_stanza() {
+  local bridge="$1" text="$2" tmp
 
-  dev="$(find_bridge_port "$bridge")"
-  if [ -z "$dev" ]; then
-    echo "Could not find the $bridge port." >&2
-    return 1
-  fi
-
-  comment="$(comment_text "$bridge")"
   tmp="$(mktemp)"
   awk -v br="$bridge" '
-    $0 == "auto " br { skip = 1; next }
-    $0 ~ "^iface " br "([[:space:]]|$)" { skip = 1; next }
-    skip && /^[[:space:]]/ { next }
-    skip && /^#/ { next }
-    skip && /^$/ { next }
-    skip { skip = 0 }
+    BEGIN { block = 0 }
+    block && /^[[:space:]]/ { next }
+    block && /^#/ { block = 0; next }
+    block { block = 0 }
+    $0 ~ "^auto[[:space:]]+" br "([[:space:]]|$)" { next }
+    $0 ~ "^allow-hotplug[[:space:]]+" br "([[:space:]]|$)" { next }
+    $0 ~ "^iface[[:space:]]+" br "([[:space:]]|$)" { block = 1; next }
     { print }
   ' /etc/network/interfaces > "$tmp"
   cat "$tmp" > /etc/network/interfaces
   rm -f "$tmp"
 
-  if ! grep -q "^iface $dev " /etc/network/interfaces; then
-    cat >> /etc/network/interfaces <<EOF
-
-auto $dev
-iface $dev inet manual
-EOF
-  fi
-
   {
     echo
     echo "auto $bridge"
-    if [ -n "$cidr" ]; then
-      echo "iface $bridge inet static"
-      echo "    address $cidr"
-    else
-      echo "iface $bridge inet manual"
-    fi
-    echo "    bridge-ports $dev"
-    echo "    bridge-stp off"
-    echo "    bridge-fd 0"
-    [ -n "$comment" ] && echo "#$comment"
+    echo "iface $bridge inet manual"
+    [ -n "$text" ] && echo "#$text"
   } >> /etc/network/interfaces
+}
+
+scrub_interfaces() {
+  local bridge
+
+  # Dockur's own startup script generates /etc/network/interfaces without our
+  # bridges; keep name-only stanzas so Proxmox sees them, never ports or IPs.
+  for bridge in vmbr1 vmbr2 vmbr3 vmbr4; do
+    write_stanza "$bridge" "$(comment_text "$bridge")"
+  done
+}
+
+config() {
+  local bridge="$1" cidr="${2:-}"
+
+  # Interface names are assigned by Docker and can change between restarts.
+  # Runtime ports and addresses are applied by restore/link; never persist
+  # bridge-ports or address here, or ifupdown will wire the wrong veth.
+  write_stanza "$bridge" "$(comment_text "$bridge")"
 
   if [ -n "$cidr" ]; then
-    echo "Configured $bridge ($cidr) in /etc/network/interfaces."
+    echo "Configured $bridge ($cidr at runtime) in /etc/network/interfaces."
   else
-    echo "Configured $bridge (no IP) in /etc/network/interfaces."
+    echo "Configured $bridge (no IP at runtime) in /etc/network/interfaces."
   fi
 }
 
@@ -307,21 +327,11 @@ all() {
   config "$bridge" "$cidr"
 }
 
-default_ip() {
-  case "$1:$2" in
-    vmbr1:pve1) echo 172.16.173.11 ;;
-    vmbr1:pve2) echo 172.16.173.12 ;;
-    vmbr1:pve3) echo 172.16.173.13 ;;
-    vmbr2:pve1) echo 172.16.174.11 ;;
-    vmbr2:pve2) echo 172.16.174.12 ;;
-    vmbr2:pve3) echo 172.16.174.13 ;;
-    vmbr3:pve1) echo 172.16.175.11 ;;
-    vmbr3:pve2) echo 172.16.175.12 ;;
-    vmbr3:pve3) echo 172.16.175.13 ;;
-    vmbr4:pve1) echo 172.16.176.11 ;;
-    vmbr4:pve2) echo 172.16.176.12 ;;
-    vmbr4:pve3) echo 172.16.176.13 ;;
-  esac
+container_network_ip() {
+  local name="$1" bridge="$2"
+
+  docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{printf "%s %s\n" $k $v.IPAddress}}{{end}}' "$name" |
+    awk -v br="$bridge" '$1 ~ ("_" br "$") && $2 != "" { print $2; exit }'
 }
 
 host() {
@@ -348,7 +358,7 @@ host() {
     for bridge in vmbr1 vmbr2 vmbr3 vmbr4; do
       bridge_upper="$(printf '%s' "$bridge" | tr '[:lower:]' '[:upper:]')"
       var="${upper}_${bridge_upper}_IP"
-      ip="${!var:-$(default_ip "$bridge" "$name")}"
+      ip="${!var:-$(container_network_ip "$name" "$bridge")}"
 
       if [ -z "$ip" ]; then
         echo "Missing ${var} for ${name}." >&2

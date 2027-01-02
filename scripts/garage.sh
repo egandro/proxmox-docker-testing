@@ -15,6 +15,9 @@ if [ -f ./.env ]; then
   set +a
 fi
 
+# shellcheck source=net-env.sh
+. "$root/scripts/net-env.sh"
+
 PVES="${GARAGE_PVES:-pve1 pve2 pve3}"
 NODES_PER_PVE="${GARAGE_NODES_PER_PVE:-3}"
 TEMPLATE_BASE="${GARAGE_TEMPLATE_VMID_BASE:-40001}"
@@ -27,8 +30,8 @@ DATA_FS="${GARAGE_DATA_FS:-ext4}"
 ALPINE_VERSION="${GARAGE_ALPINE_VERSION:-3.23.4}"
 IMAGE_URL="${GARAGE_ALPINE_IMAGE_URL:-https://dl-cdn.alpinelinux.org/alpine/v3.23/releases/cloud/nocloud_alpine-3.23.4-x86_64-bios-cloudinit-r0.qcow2}"
 BRIDGE="${GARAGE_BRIDGE:-vmbr2}"
-DNS_SERVER="${GARAGE_DNS:-172.30.0.1}"
-IP_START="${GARAGE_NODE_IP_START:-172.16.174.31}"
+DNS_SERVER="${GARAGE_DNS:-$(pve_nat_dns_ip)}"
+IP_START="${GARAGE_NODE_IP_START:-$(bridge_ip vmbr2 31)}"
 PREFIX_LEN="${GARAGE_NODE_PREFIX_LEN:-24}"
 REPLICATION_FACTOR="${GARAGE_REPLICATION_FACTOR:-3}"
 CAPACITY="${GARAGE_LAYOUT_CAPACITY:-30G}"
@@ -49,6 +52,9 @@ SSH_OPTS=(-o BatchMode=yes -o StrictHostKeyChecking=accept-new -o UserKnownHosts
 
 log() { printf '==> %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+[[ -n "$DNS_SERVER" ]] || die "GARAGE_DNS is not set and the PVE NAT gateway was not found"
+[[ -n "$IP_START" ]] || die "GARAGE_NODE_IP_START is not set and the vmbr2 Docker network was not found"
 
 pve_exec() {
   local node="$1"; shift

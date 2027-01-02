@@ -9,13 +9,13 @@ receives Proxmox notifications through webhook targets.
 |---|---|
 | Name | `ntfy.lab.home.arpa` |
 | Web / API | `https://ntfy.lab.home.arpa` (port `443`, HTTPS only) |
-| vmbr1 | `NTFY_VMBR1_IP` (default `172.16.173.17`) |
+| vmbr1 | `NTFY_VMBR1_IP` (default `172.16.10.17`) |
 | Host bind fallback | `NTFY_BIND_IP` (default `127.0.0.8`), port `NTFY_HTTPS_PORT` (default `443`) |
 
 Add the host entry once, next to the others (see [network.md](network.md)):
 
 ```text
-172.16.173.17 ntfy.lab.home.arpa
+172.16.10.17 ntfy.lab.home.arpa
 ```
 
 TLS uses the lab wildcard certificate (`*.lab.home.arpa`) from `make certs`;

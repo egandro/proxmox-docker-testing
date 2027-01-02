@@ -14,21 +14,24 @@ if [ -f ./.env ]; then
   set +a
 fi
 
+# shellcheck source=net-env.sh
+. "$root/scripts/net-env.sh"
+
 PVES="${GARAGE_PVES:-pve1 pve2 pve3}"
 NODES_PER_PVE="${GARAGE_NODES_PER_PVE:-3}"
 S3_BRIDGE="${GARAGE_HAPROXY_S3_BRIDGE:-vmbr3}"
 ADMIN_BRIDGE="${GARAGE_ADMIN_BRIDGE:-vmbr1}"
 FABRIC_BRIDGE="${GARAGE_BRIDGE:-vmbr2}"
-DNS_SERVER="${GARAGE_DNS:-172.30.0.1}"
-IP_START="${GARAGE_NODE_IP_START:-172.16.174.31}"
+DNS_SERVER="${GARAGE_DNS:-$(pve_nat_dns_ip)}"
+IP_START="${GARAGE_NODE_IP_START:-$(bridge_ip vmbr2 31)}"
 PREFIX_LEN="${GARAGE_NODE_PREFIX_LEN:-24}"
 HAPROXY_NODE="${GARAGE_HAPROXY_NODE:-pve1}"
 HAPROXY_TEMPLATE_VMID="${GARAGE_HAPROXY_TEMPLATE_VMID:-40010}"
 HAPROXY_VMID="${GARAGE_HAPROXY_VMID:-40201}"
 HAPROXY_STORAGE="${GARAGE_HAPROXY_STORAGE:-ceph}"
-HAPROXY_IP="${GARAGE_HAPROXY_IP:-172.16.175.21}"
-HAPROXY_ADMIN_IP="${GARAGE_HAPROXY_ADMIN_IP:-172.16.173.21}"
-HAPROXY_FABRIC_IP="${GARAGE_HAPROXY_FABRIC_IP:-172.16.174.20}"
+HAPROXY_IP="${GARAGE_HAPROXY_IP:-$(bridge_ip vmbr3 21)}"
+HAPROXY_ADMIN_IP="${GARAGE_HAPROXY_ADMIN_IP:-$(bridge_ip vmbr1 21)}"
+HAPROXY_FABRIC_IP="${GARAGE_HAPROXY_FABRIC_IP:-$(bridge_ip vmbr2 20)}"
 HAPROXY_HOST="${GARAGE_HAPROXY_HOST:-garage.lab.home.arpa}"
 UI_HOST="${GARAGE_ADMIN_HOST:-garage-admin.lab.home.arpa}"
 HAPROXY_RAM_MB="${GARAGE_HAPROXY_RAM_MB:-512}"
@@ -47,6 +50,12 @@ SSH_OPTS=(-o BatchMode=yes -o StrictHostKeyChecking=accept-new -o UserKnownHosts
 
 log() { printf '==> %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+[[ -n "$DNS_SERVER" ]] || die "GARAGE_DNS is not set and the PVE NAT gateway was not found"
+[[ -n "$IP_START" ]] || die "GARAGE_NODE_IP_START is not set and the vmbr2 Docker network was not found"
+[[ -n "$HAPROXY_IP" ]] || die "GARAGE_HAPROXY_IP is not set and the vmbr3 Docker network was not found"
+[[ -n "$HAPROXY_ADMIN_IP" ]] || die "GARAGE_HAPROXY_ADMIN_IP is not set and the vmbr1 Docker network was not found"
+[[ -n "$HAPROXY_FABRIC_IP" ]] || die "GARAGE_HAPROXY_FABRIC_IP is not set and the vmbr2 Docker network was not found"
 pve_exec() { local node="$1"; shift; docker exec -i "$node" sh -c "$*"; }
 ssh_vm() { local ip="$1"; shift; ssh "${SSH_OPTS[@]}" "root@$ip" "$@"; }
 

@@ -32,11 +32,11 @@ PVE2_CEPH_LOOP_DEV=/dev/loop1
 PVE3_CEPH_LOOP_DEV=/dev/loop2
 ```
 
-The backing images live in `./storage/fakeloops` (mounted at `/storage` in the PVE nodes). The `pre_start` hook for each
+The backing images live in `./storage/pveX/fakeloops` (mounted at `/storage/fakeloops` in each PVE node). The `pre_start` hook for each
 PVE container reattaches existing images automatically on container start;
 `make cephfs` does not run automatically from `make up`/`make start`.
 
 The OSDs are on loop devices backed by files on one host filesystem. This is
 for lab use only; it provides no real redundancy. `make clean` removes
-`./storage/fakeloops` along with the rest of `./storage` state.
+`./storage/pveX/fakeloops` along with the rest of `./storage` state.
 

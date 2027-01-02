@@ -93,6 +93,7 @@ garage:
 
 garage-uninstall:
 	./scripts/garage.sh uninstall
+	$(MAKE) garage-haproxy-uninstall
 
 garage-haproxy:
 	./scripts/garage-haproxy.sh install

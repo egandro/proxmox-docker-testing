@@ -51,7 +51,7 @@ The datastore is named `data`. See [pbs.md](pbs.md).
 
 `sudo make clean`:
 
-- stops the Compose stack and disconnects/removes `pve-cluster_vmbr1`,
+- stops the Compose stack and disconnects/removes `pve-cluster_vmbr1`–`vmbr4`,
 - removes `./storage/pve1`, `pve2`, `pve3`, `pdm`, `jumphost`, `ntfy`,
   `fakeloops`, and `local-zfs-pve*`,
 - keeps `./step-ca`, `./storage/pbs`, and `./storage/talos-images`.

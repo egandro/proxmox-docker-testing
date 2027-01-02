@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Create/remove the single HAProxy entrypoint VM for Garage.
-# One Alpine VM, disk on shared Ceph RBD (ceph), public endpoint on vmbr1
+# One Alpine VM, disk on shared Ceph RBD (ceph), endpoint on vmbr3
 # (GARAGE_HAPROXY_HOST, GARAGE_HAPROXY_IP), managed by Proxmox HA.
 set -Eeuo pipefail
 
@@ -16,13 +16,17 @@ fi
 
 PVES="${GARAGE_PVES:-pve1 pve2 pve3}"
 NODES_PER_PVE="${GARAGE_NODES_PER_PVE:-3}"
-IP_START="${GARAGE_NODE_IP_START:-172.16.173.31}"
+BRIDGE="${GARAGE_BRIDGE:-vmbr3}"
+ADMIN_BRIDGE="${GARAGE_ADMIN_BRIDGE:-vmbr1}"
+DNS_SERVER="${GARAGE_DNS:-${TECHNITIUM_VMBR3_IP:-172.16.175.10}}"
+IP_START="${GARAGE_NODE_IP_START:-172.16.175.31}"
 PREFIX_LEN="${GARAGE_NODE_PREFIX_LEN:-24}"
 HAPROXY_NODE="${GARAGE_HAPROXY_NODE:-pve1}"
 HAPROXY_TEMPLATE_VMID="${GARAGE_HAPROXY_TEMPLATE_VMID:-40010}"
 HAPROXY_VMID="${GARAGE_HAPROXY_VMID:-40201}"
 HAPROXY_STORAGE="${GARAGE_HAPROXY_STORAGE:-ceph}"
-HAPROXY_IP="${GARAGE_HAPROXY_IP:-172.16.173.21}"
+HAPROXY_IP="${GARAGE_HAPROXY_IP:-172.16.175.21}"
+HAPROXY_ADMIN_IP="${GARAGE_HAPROXY_ADMIN_IP:-172.16.173.21}"
 HAPROXY_HOST="${GARAGE_HAPROXY_HOST:-garage.lab.home.arpa}"
 UI_HOST="${GARAGE_ADMIN_HOST:-garage-admin.lab.home.arpa}"
 HAPROXY_RAM_MB="${GARAGE_HAPROXY_RAM_MB:-512}"
@@ -78,7 +82,7 @@ ensure_template() {
   fi
   log "$node: creating HAProxy Alpine template $tpl on $HAPROXY_STORAGE"
   pve_exec "$node" "cat > /storage/local-zfs/garage-alpine.qcow2" < "$IMAGE_FILE"
-  pve_exec "$node" "qm create $tpl --name garage-haproxy-template --memory 512 --cores 1 --ostype l26 --scsihw virtio-scsi-single --net0 virtio,bridge=vmbr0 --net1 virtio,bridge=vmbr1 --serial0 socket --agent enabled=1 --onboot 0 --tags garage,haproxy,template"
+  pve_exec "$node" "qm create $tpl --name garage-haproxy-template --memory 512 --cores 1 --ostype l26 --scsihw virtio-scsi-single --net0 virtio,bridge=vmbr0 --net1 virtio,bridge=${BRIDGE} --net2 virtio,bridge=${ADMIN_BRIDGE} --serial0 socket --agent enabled=1 --onboot 0 --tags garage,haproxy,template"
   local out volume
   out="$(pve_exec "$node" "qm disk import $tpl /storage/local-zfs/garage-alpine.qcow2 $HAPROXY_STORAGE --format raw" 2>&1)" || die "disk import to $HAPROXY_STORAGE failed: $out"
   pve_exec "$node" "rm -f /storage/local-zfs/garage-alpine.qcow2" >/dev/null 2>&1 || true
@@ -97,8 +101,8 @@ ensure_vm() {
     log "$node: cloning HAProxy VM $vmid on $HAPROXY_STORAGE (shared Ceph RBD)"
     pve_exec "$node" "qm clone $tpl $vmid --name garage-haproxy --full 1 --storage $HAPROXY_STORAGE"
     pve_exec "$node" "qm set $vmid --memory $HAPROXY_RAM_MB --cores $HAPROXY_CORES --onboot 1 --tags garage,haproxy"
-    pve_exec "$node" "qm set $vmid --ide2 ${HAPROXY_STORAGE}:cloudinit --boot order=scsi0 --ciuser root --sshkeys /storage/local-zfs/garage-authorized_keys --ipconfig0 ip=dhcp --ipconfig1 'ip=${HAPROXY_IP}/${PREFIX_LEN}' --nameserver 172.16.173.10"
-    pve_exec "$node" "qm set $vmid --net0 virtio,bridge=vmbr0 --net1 virtio,bridge=vmbr1"
+    pve_exec "$node" "qm set $vmid --ide2 ${HAPROXY_STORAGE}:cloudinit --boot order=scsi0 --ciuser root --sshkeys /storage/local-zfs/garage-authorized_keys --ipconfig0 ip=dhcp --ipconfig1 'ip=${HAPROXY_IP}/${PREFIX_LEN}' --ipconfig2 'ip=${HAPROXY_ADMIN_IP}/${PREFIX_LEN}' --nameserver ${DNS_SERVER}"
+    pve_exec "$node" "qm set $vmid --net0 virtio,bridge=vmbr0 --net1 virtio,bridge=${BRIDGE} --net2 virtio,bridge=${ADMIN_BRIDGE}"
   fi
   if ! pve_exec "$node" "qm status $vmid" | grep -q running; then
     pve_exec "$node" "qm start $vmid" >/dev/null
@@ -161,14 +165,17 @@ defaults
     retries 2
     option redispatch 1
 
-frontend garage_https
-    bind :443 ssl crt /etc/haproxy/certs/garage.pem alpn h2,http/1.1
-    acl is_garage_ui req.hdr(host) -i ${UI_HOST}
-    use_backend garage_ui if is_garage_ui
+frontend garage_s3_https
+    bind ${HAPROXY_IP}:443 ssl crt /etc/haproxy/certs/garage.pem alpn h2,http/1.1
     default_backend garage_s3
 
+frontend garage_admin_https
+    bind ${HAPROXY_ADMIN_IP}:443 ssl crt /etc/haproxy/certs/garage.pem alpn h2,http/1.1
+    default_backend garage_ui
+
 frontend garage_http
-    bind :80
+    bind ${HAPROXY_IP}:80
+    bind ${HAPROXY_ADMIN_IP}:80
     http-request redirect scheme https code 301
 
 backend garage_s3
@@ -230,8 +237,8 @@ case "$mode" in
 
 Garage HAProxy is ready.
 
-  Endpoint:  https://${HAPROXY_HOST} (${HAPROXY_IP}:443 on vmbr1)
-  UI:        https://${UI_HOST} (Garage webadmin :3903; token = GARAGE_ADMIN_TOKEN)
+  Endpoint:  https://${HAPROXY_HOST} (${HAPROXY_IP}:443 on ${BRIDGE})
+  UI:        https://${UI_HOST} (${HAPROXY_ADMIN_IP}:443 on ${ADMIN_BRIDGE}; Garage webadmin :3903; token = GARAGE_ADMIN_TOKEN)
   VM:        ${HAPROXY_VMID} on ${HAPROXY_NODE}, disk on shared ${HAPROXY_STORAGE} (Ceph RBD)
   Backends:  $(node_ip 0) .. $(node_ip $((node_count - 1)))
   HA:        Proxmox HA resource vm:${HAPROXY_VMID}

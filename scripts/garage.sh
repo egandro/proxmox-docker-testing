@@ -26,7 +26,9 @@ DATA_DISK_GB="${GARAGE_DATA_DISK_GB:-32}"
 DATA_FS="${GARAGE_DATA_FS:-ext4}"
 ALPINE_VERSION="${GARAGE_ALPINE_VERSION:-3.23.4}"
 IMAGE_URL="${GARAGE_ALPINE_IMAGE_URL:-https://dl-cdn.alpinelinux.org/alpine/v3.23/releases/cloud/nocloud_alpine-3.23.4-x86_64-bios-cloudinit-r0.qcow2}"
-IP_START="${GARAGE_NODE_IP_START:-172.16.173.31}"
+BRIDGE="${GARAGE_BRIDGE:-vmbr3}"
+DNS_SERVER="${GARAGE_DNS:-${TECHNITIUM_VMBR3_IP:-172.16.175.10}}"
+IP_START="${GARAGE_NODE_IP_START:-172.16.175.31}"
 PREFIX_LEN="${GARAGE_NODE_PREFIX_LEN:-24}"
 REPLICATION_FACTOR="${GARAGE_REPLICATION_FACTOR:-3}"
 CAPACITY="${GARAGE_LAYOUT_CAPACITY:-30G}"
@@ -146,7 +148,7 @@ ensure_template() {
     pve_exec "$pve" "qm destroy $tpl --purge 1 --destroy-unreferenced-disks 1 --skiplock 1" >/dev/null 2>&1 || true
   fi
   log "$pve: creating Garage Alpine template $tpl"
-  pve_exec "$pve" "qm create $tpl --name garage-alpine-template --memory 512 --cores 1 --ostype l26 --scsihw virtio-scsi-single --net0 virtio,bridge=vmbr0 --net1 virtio,bridge=vmbr1 --serial0 socket --agent enabled=1 --onboot 0 --tags garage,template"
+  pve_exec "$pve" "qm create $tpl --name garage-alpine-template --memory 512 --cores 1 --ostype l26 --scsihw virtio-scsi-single --net0 virtio,bridge=vmbr0 --net1 virtio,bridge=${BRIDGE} --serial0 socket --agent enabled=1 --onboot 0 --tags garage,template"
   pve_exec "$pve" "cat > /storage/local-zfs/garage-alpine.qcow2" < "$IMAGE_FILE"
   local out volume
   out="$(pve_exec "$pve" "qm disk import $tpl /storage/local-zfs/garage-alpine.qcow2 local-zfs --format qcow2" 2>&1)" || die "disk import failed on $pve: $out"
@@ -172,10 +174,10 @@ ensure_vm() {
     pve_exec "$pve" "qm set $vmid --memory $VM_RAM_MB --cores $VM_CORES --onboot 1 --tags garage"
   fi
   if ! pve_exec "$pve" "qm config $vmid" | grep -q '^ide2:'; then
-    pve_exec "$pve" "qm set $vmid --ide2 local-zfs:cloudinit --boot order=scsi0 --ciuser root --sshkeys /storage/local-zfs/garage-authorized_keys --ipconfig0 ip=dhcp --ipconfig1 'ip=${ip}/${PREFIX_LEN}' --nameserver 172.16.173.10"
+    pve_exec "$pve" "qm set $vmid --ide2 local-zfs:cloudinit --boot order=scsi0 --ciuser root --sshkeys /storage/local-zfs/garage-authorized_keys --ipconfig0 ip=dhcp --ipconfig1 'ip=${ip}/${PREFIX_LEN}' --nameserver ${DNS_SERVER}"
   fi
   if pve_exec "$pve" "qm config $vmid" | grep -q '^cicustom:'; then
-    pve_exec "$pve" "qm set $vmid --delete cicustom --ciuser root --sshkeys /storage/local-zfs/garage-authorized_keys --ipconfig0 ip=dhcp --ipconfig1 'ip=${ip}/${PREFIX_LEN}' --nameserver 172.16.173.10" >/dev/null
+    pve_exec "$pve" "qm set $vmid --delete cicustom --ciuser root --sshkeys /storage/local-zfs/garage-authorized_keys --ipconfig0 ip=dhcp --ipconfig1 'ip=${ip}/${PREFIX_LEN}' --nameserver ${DNS_SERVER}" >/dev/null
     pve_exec "$pve" "qm cloudinit update $vmid" >/dev/null
     if pve_exec "$pve" "qm status $vmid" | grep -q running; then
       pve_exec "$pve" "qm stop $vmid --timeout 20 >/dev/null 2>&1 || true; qm start $vmid >/dev/null"

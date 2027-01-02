@@ -27,19 +27,9 @@ Then `make cephfs` creates the CephFS storage `cephfs` and RBD storage `ceph`.
 
 ## Access
 
-For the network layout, see [network topology](doc/network.md#overview).
-
-Add the lab names to `/etc/hosts` once (on each client that can route
-`172.16.173.0/24`):
-
-```text
-172.16.173.11 pve1.lab.home.arpa
-172.16.173.12 pve2.lab.home.arpa
-172.16.173.13 pve3.lab.home.arpa
-172.16.173.14 pbs.lab.home.arpa
-172.16.173.15 pdm.lab.home.arpa
-172.16.173.20 jump.lab.home.arpa
-```
+For the network layout, see [network topology](doc/network.md). Add the lab
+names to `/etc/hosts` from the block in
+[Technitium DNS/DHCP](doc/technitium.md#etchosts).
 
 | Service | Web | SSH |
 |---|---|---|
@@ -56,7 +46,7 @@ are identical inside and outside; SSH is `22` for PVE, PBS, and PDM and `2222`
 for the jumphost. Compose also publishes the loopback aliases `127.0.0.2`–`127.0.0.7`
 as a host-local fallback; through that path SSH is `2222` because the host's own
 sshd owns `22`. Distinct hostnames also keep browser cookies separate (cookies
-ignore ports). The jumphost is the gateway to VMs on `vmbr1`.
+ignore ports). The jumphost is the gateway to VMs on `vmbr1` and `vmbr3`.
 
 `lab.home.arpa` is Docker-internal and is not resolvable without the
 `/etc/hosts` block above. A local `step-ca` issues a wildcard certificate for
@@ -114,7 +104,7 @@ cp env.example .env
 | `make start` / `make stop` | Start or stop the Compose stack |
 | `make ps` / `make logs` | Inspect containers |
 | `make check` | Run shellcheck, hadolint, YAML, and Compose checks in Docker |
-| `make network` | Configure `vmbr1` on the PVE nodes |
+| `make network` | Configure `vmbr1`–`vmbr4` on the PVE nodes |
 | `make pve-cluster` | Create/join the PVE cluster and add `local-zfs` folder storage |
 | `make certs` | Issue and install the wildcard certificate |
 | `make renew` | Renew the wildcard certificate |
@@ -129,7 +119,7 @@ cp env.example .env
 ## Documentation
 
 - [Network topology](doc/network.md#overview)
-- [Network and vmbr1](doc/network.md)
+- [Network and bridges](doc/network.md)
 - [Technitium DNS/DHCP](doc/technitium.md)
 - [Custom DNS records](doc/network.md#custom-dns-records)
 - [Cluster](doc/cluster.md)

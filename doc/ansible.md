@@ -47,9 +47,9 @@ ssh root@pve1.lab.home.arpa
 ssh root@<vm-ip>
 ```
 
-**2. Through the jumphost.** A VM with an interface on `vmbr1` is reachable
-through the jumphost by the name assigned by the `vmbr1` DHCP server, provided
-the VM's DHCP client sends a hostname. `vmbr1` is not a gateway; see
+**2. Through the jumphost.** A VM with an interface on `vmbr3` is reachable
+through the jumphost by the name assigned by the `vmbr3` DHCP server, provided
+the VM's DHCP client sends a hostname. `vmbr3` is not a gateway; see
 [network.md](network.md#dhcp-and-dns).
 
 ```bash

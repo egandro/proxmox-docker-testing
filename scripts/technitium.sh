@@ -141,11 +141,13 @@ while IFS= read -r rec; do
 done < <(jq -c '.records[]?' "$JSON_FILE")
 log "applied $count records in $zone"
 
-# DHCP scope
-dhcp="$(jq -c '.dhcp // empty' "$JSON_FILE")"
-if [[ -n "$dhcp" && "$dhcp" != "null" ]]; then
+# DHCP scopes
+apply_dhcp_scope() {
+  local dhcp="$1" name lh ld k v router use_dns dnsservers dnsupdates dnsttl
+  local -a args
+
   name="$(jq -r '.name' <<<"$dhcp")"
-  [[ -n "$name" && "$name" != "null" ]] || die "missing dhcp.name in $JSON_FILE"
+  [[ -n "$name" && "$name" != "null" ]] || die "missing dhcp scope name in $JSON_FILE"
   args=(--data-urlencode token="$token"
     --data-urlencode "name=$name"
     --data-urlencode "startingAddress=$(jq -r '.startingAddress' <<<"$dhcp")"
@@ -171,6 +173,16 @@ if [[ -n "$dhcp" && "$dhcp" != "null" ]]; then
   [[ -n "$dnsttl" ]] && args+=(--data-urlencode "dnsTtl=$dnsttl")
   check "$(api dhcp/scopes/set "${args[@]}")" "dhcp/scopes/set $name"
   check "$(api dhcp/scopes/enable --data-urlencode token="$token" --data-urlencode "name=$name")" "dhcp/scopes/enable $name"
+  log "applied DHCP scope $name"
+}
+
+if jq -e '.dhcpScopes | type == "array"' "$JSON_FILE" >/dev/null 2>&1; then
+  while IFS= read -r dhcp; do
+    [[ -n "$dhcp" ]] || continue
+    apply_dhcp_scope "$dhcp"
+  done < <(jq -c '.dhcpScopes[]?' "$JSON_FILE")
+elif jq -e '.dhcp // empty' "$JSON_FILE" >/dev/null 2>&1; then
+  apply_dhcp_scope "$(jq -c '.dhcp' "$JSON_FILE")"
 fi
 
 log "Technitium configuration applied from $JSON_FILE"

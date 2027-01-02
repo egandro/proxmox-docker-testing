@@ -11,6 +11,7 @@ Docker network and on `vmbr1`.
 - Container user: `PUID`/`PGID` (default `1000:1000`)
 - SSH port: `JUMPHOST_SSH_PORT` (default `2222`)
 - vmbr1 address: `JUMPHOST_VMBR1_IP` (default `172.16.173.20`)
+- vmbr3 address: `JUMPHOST_VMBR3_IP` (default `172.16.175.20`)
 - Config: `./storage/jumphost`
 - Authentication: `JUMPHOST_AUTHORIZED_KEY` (default `PROXMOX_AUTHORIZED_KEY`)
   mounted at `/run/ssh-imports/authorized_keys.in` and read through
@@ -19,7 +20,7 @@ Docker network and on `vmbr1`.
 `jumphost/Dockerfile` is a thin wrapper around the official image. It only
 enables `AllowTcpForwarding` so `ProxyJump` works.
 
-Use it to reach VMs on `vmbr1` without storing a VM key on the jumphost:
+Use it to reach VMs on `vmbr1` and `vmbr3` without storing a VM key on the jumphost:
 
 ```bash
 ssh -J jump@jump.lab.home.arpa:2222 root@vm-name.lab.home.arpa

@@ -13,62 +13,62 @@
     {
       "name": "nginx.lab.home.arpa",
       "type": "A",
-      "ip": "172.16.173.222"
+      "ip": "172.16.176.222"
     },
     {
       "name": "grafana.lab.home.arpa",
       "type": "A",
-      "ip": "172.16.173.222"
+      "ip": "172.16.175.222"
     },
     {
       "name": "prometheus.lab.home.arpa",
       "type": "A",
-      "ip": "172.16.173.222"
+      "ip": "172.16.175.222"
     },
     {
       "name": "alertmanager.lab.home.arpa",
       "type": "A",
-      "ip": "172.16.173.222"
+      "ip": "172.16.175.222"
     },
     {
       "name": "gitlab.lab.home.arpa",
       "type": "A",
-      "ip": "172.16.173.222"
+      "ip": "172.16.175.222"
     },
     {
       "name": "registry.lab.home.arpa",
       "type": "A",
-      "ip": "172.16.173.222"
+      "ip": "172.16.175.222"
     },
     {
       "name": "valkey.lab.home.arpa",
       "type": "A",
-      "ip": "172.16.173.222"
+      "ip": "172.16.175.222"
     },
     {
       "name": "postgres.lab.home.arpa",
       "type": "A",
-      "ip": "172.16.173.222"
+      "ip": "172.16.175.222"
     },
     {
       "name": "cnpg-rw.lab.home.arpa",
       "type": "A",
-      "ip": "172.16.173.223"
+      "ip": "172.16.175.223"
     },
     {
       "name": "cnpg-ro.lab.home.arpa",
       "type": "A",
-      "ip": "172.16.173.224"
+      "ip": "172.16.175.224"
     },
     {
       "name": "valkey-ha.lab.home.arpa",
       "type": "A",
-      "ip": "172.16.173.225"
+      "ip": "172.16.175.225"
     },
     {
       "name": "garage.lab.home.arpa",
       "type": "A",
-      "ip": "172.16.173.21"
+      "ip": "172.16.175.21"
     },
     {
       "name": "garage-admin.lab.home.arpa",
@@ -131,21 +131,25 @@
       "ip": "172.16.173.250"
     }
   ],
-  "dhcp": {
-    "name": "vmbr1",
-    "startingAddress": "172.16.173.100",
-    "endingAddress": "172.16.173.199",
-    "subnetMask": "255.255.255.0",
-    "leaseHours": 12,
-    "domainName": "lab.home.arpa",
-    "serverAddress": "172.16.173.10",
-    "serverHostName": "technitium.lab.home.arpa",
-    "useThisDnsServer": false,
-    "dnsServers": [],
-    "dnsUpdates": true,
-    "dnsTtl": 300,
-    "leaseTimeDays": 0
-  },
+  "dhcpScopes": [
+    {
+      "name": "vmbr3",
+      "startingAddress": "172.16.175.100",
+      "endingAddress": "172.16.175.199",
+      "subnetMask": "255.255.255.0",
+      "leaseHours": 12,
+      "domainName": "lab.home.arpa",
+      "serverAddress": "172.16.175.10",
+      "serverHostName": "technitium.lab.home.arpa",
+      "useThisDnsServer": false,
+      "dnsServers": [
+        "172.16.175.10"
+      ],
+      "dnsUpdates": true,
+      "dnsTtl": 300,
+      "leaseTimeDays": 0
+    }
+  ],
   "apps": [
     {
       "name": "Auto PTR",
@@ -155,6 +159,28 @@
   "reverseZones": [
     {
       "zone": "173.16.172.in-addr.arpa",
+      "ttl": 300,
+      "app": "Auto PTR",
+      "classPath": "AutoPtr.App",
+      "recordData": {
+        "prefix": "",
+        "suffix": ".lab.home.arpa",
+        "ipSeparator": "."
+      }
+    },
+    {
+      "zone": "175.16.172.in-addr.arpa",
+      "ttl": 300,
+      "app": "Auto PTR",
+      "classPath": "AutoPtr.App",
+      "recordData": {
+        "prefix": "",
+        "suffix": ".lab.home.arpa",
+        "ipSeparator": "."
+      }
+    },
+    {
+      "zone": "176.16.172.in-addr.arpa",
       "ttl": 300,
       "app": "Auto PTR",
       "classPath": "AutoPtr.App",

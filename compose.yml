@@ -33,15 +33,24 @@ services:
       step-ca:
         condition: service_healthy
     networks:
-      default:
-        aliases:
-          - pve1.${LAB_DOMAIN:-lab.home.arpa}
+      default: {}
       vmbr1:
         ipv4_address: ${PVE1_VMBR1_IP:-172.16.173.11}
+        aliases:
+          - pve1.${LAB_DOMAIN:-lab.home.arpa}
+      vmbr2:
+        ipv4_address: ${PVE1_VMBR2_IP:-172.16.174.11}
+      vmbr3:
+        ipv4_address: ${PVE1_VMBR3_IP:-172.16.175.11}
+      vmbr4:
+        ipv4_address: ${PVE1_VMBR4_IP:-172.16.176.11}
     pre_start:
       - command: /bin/bash /usr/local/bin/scripts/cephfs-loop.sh attach pve1
     post_start:
-      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE1_VMBR1_IP:-172.16.173.11}/${VMBR1_PREFIX:-24}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr1 ${PVE1_VMBR1_IP:-172.16.173.11} ${PVE1_VMBR1_IP:-172.16.173.11}/${VMBR1_PREFIX:-24}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr2 ${PVE1_VMBR2_IP:-172.16.174.11} ${PVE1_VMBR2_IP:-172.16.174.11}/${VMBR2_PREFIX:-24}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr3 ${PVE1_VMBR3_IP:-172.16.175.11}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr4 ${PVE1_VMBR4_IP:-172.16.176.11}
     environment:
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
@@ -75,15 +84,24 @@ services:
       step-ca:
         condition: service_healthy
     networks:
-      default:
-        aliases:
-          - pve2.${LAB_DOMAIN:-lab.home.arpa}
+      default: {}
       vmbr1:
         ipv4_address: ${PVE2_VMBR1_IP:-172.16.173.12}
+        aliases:
+          - pve2.${LAB_DOMAIN:-lab.home.arpa}
+      vmbr2:
+        ipv4_address: ${PVE2_VMBR2_IP:-172.16.174.12}
+      vmbr3:
+        ipv4_address: ${PVE2_VMBR3_IP:-172.16.175.12}
+      vmbr4:
+        ipv4_address: ${PVE2_VMBR4_IP:-172.16.176.12}
     pre_start:
       - command: /bin/bash /usr/local/bin/scripts/cephfs-loop.sh attach pve2
     post_start:
-      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE2_VMBR1_IP:-172.16.173.12}/${VMBR1_PREFIX:-24}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr1 ${PVE2_VMBR1_IP:-172.16.173.12} ${PVE2_VMBR1_IP:-172.16.173.12}/${VMBR1_PREFIX:-24}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr2 ${PVE2_VMBR2_IP:-172.16.174.12} ${PVE2_VMBR2_IP:-172.16.174.12}/${VMBR2_PREFIX:-24}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr3 ${PVE2_VMBR3_IP:-172.16.175.12}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr4 ${PVE2_VMBR4_IP:-172.16.176.12}
     environment:
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
@@ -117,15 +135,24 @@ services:
       step-ca:
         condition: service_healthy
     networks:
-      default:
-        aliases:
-          - pve3.${LAB_DOMAIN:-lab.home.arpa}
+      default: {}
       vmbr1:
         ipv4_address: ${PVE3_VMBR1_IP:-172.16.173.13}
+        aliases:
+          - pve3.${LAB_DOMAIN:-lab.home.arpa}
+      vmbr2:
+        ipv4_address: ${PVE3_VMBR2_IP:-172.16.174.13}
+      vmbr3:
+        ipv4_address: ${PVE3_VMBR3_IP:-172.16.175.13}
+      vmbr4:
+        ipv4_address: ${PVE3_VMBR4_IP:-172.16.176.13}
     pre_start:
       - command: /bin/bash /usr/local/bin/scripts/cephfs-loop.sh attach pve3
     post_start:
-      - command: /bin/bash /usr/local/bin/scripts/vmbr1.sh link ${PVE3_VMBR1_IP:-172.16.173.13}/${VMBR1_PREFIX:-24}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr1 ${PVE3_VMBR1_IP:-172.16.173.13} ${PVE3_VMBR1_IP:-172.16.173.13}/${VMBR1_PREFIX:-24}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr2 ${PVE3_VMBR2_IP:-172.16.174.13} ${PVE3_VMBR2_IP:-172.16.174.13}/${VMBR2_PREFIX:-24}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr3 ${PVE3_VMBR3_IP:-172.16.175.13}
+      - command: /bin/bash /usr/local/bin/scripts/vmbr.sh link vmbr4 ${PVE3_VMBR4_IP:-172.16.176.13}
     environment:
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
       SSH_ENABLE: "${SSH_ENABLE:-Y}"
@@ -163,11 +190,13 @@ services:
       step-ca:
         condition: service_healthy
     networks:
-      default:
-        aliases:
-          - pbs.${LAB_DOMAIN:-lab.home.arpa}
+      default: {}
       vmbr1:
         ipv4_address: ${PBS_VMBR1_IP:-172.16.173.14}
+        aliases:
+          - pbs.${LAB_DOMAIN:-lab.home.arpa}
+      vmbr3:
+        ipv4_address: ${PBS_VMBR3_IP:-172.16.175.14}
     environment:
       TZ: "UTC"
       PASSWORD: "${ROOT_PASSWORD:?set ROOT_PASSWORD in .env}"
@@ -234,11 +263,11 @@ services:
       NTFY_CACHE_FILE: /var/cache/ntfy/cache.db
       NTFY_BEHIND_PROXY: "false"
     networks:
-      default:
-        aliases:
-          - ntfy.${LAB_DOMAIN:-lab.home.arpa}
+      default: {}
       vmbr1:
         ipv4_address: ${NTFY_VMBR1_IP:-172.16.173.17}
+        aliases:
+          - ntfy.${LAB_DOMAIN:-lab.home.arpa}
     ports:
       - "${NTFY_BIND_IP:-127.0.0.8}:${NTFY_HTTPS_PORT:-443}:443"
     volumes:
@@ -274,11 +303,13 @@ services:
     ports:
       - "${JUMPHOST_BIND_IP:-127.0.0.6}:${JUMPHOST_SSH_PORT:-2222}:2222"
     networks:
-      default:
-        aliases:
-          - jump.${LAB_DOMAIN:-lab.home.arpa}
+      default: {}
       vmbr1:
         ipv4_address: ${JUMPHOST_VMBR1_IP:-172.16.173.20}
+        aliases:
+          - jump.${LAB_DOMAIN:-lab.home.arpa}
+      vmbr3:
+        ipv4_address: ${JUMPHOST_VMBR3_IP:-172.16.175.20}
     volumes:
       - ./storage/jumphost:/config
       - *jumphost-authorized-key
@@ -305,6 +336,8 @@ services:
         aliases:
           - technitium.${LAB_DOMAIN:-lab.home.arpa}
           - dns.${LAB_DOMAIN:-lab.home.arpa}
+      vmbr3:
+        ipv4_address: ${TECHNITIUM_VMBR3_IP:-172.16.175.10}
     volumes:
       - ./storage/technitium:/etc/dns
     logging: *default-logging
@@ -325,11 +358,11 @@ services:
     dns:
       - ${TECHNITIUM_VMBR1_IP:-172.16.173.10}
     networks:
-      default:
-        aliases:
-          - ca.${LAB_DOMAIN:-lab.home.arpa}
+      default: {}
       vmbr1:
         ipv4_address: ${STEPCA_VMBR1_IP:-172.16.173.16}
+        aliases:
+          - ca.${LAB_DOMAIN:-lab.home.arpa}
     ports:
       - "127.0.0.1:${STEPCA_PORT:-9000}:9000"
     volumes:
@@ -360,6 +393,21 @@ networks:
     ipam:
       config:
         - subnet: "${VMBR1_SUBNET:-172.16.173.0/24}"
+  vmbr2:
+    internal: true
+    ipam:
+      config:
+        - subnet: "${VMBR2_SUBNET:-172.16.174.0/24}"
+  vmbr3:
+    internal: true
+    ipam:
+      config:
+        - subnet: "${VMBR3_SUBNET:-172.16.175.0/24}"
+  vmbr4:
+    internal: true
+    ipam:
+      config:
+        - subnet: "${VMBR4_SUBNET:-172.16.176.0/24}"
 
 volumes:
   capmox-registry-data:

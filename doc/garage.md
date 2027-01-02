@@ -43,18 +43,20 @@ HAProxy VM that can move between PVE nodes.
 - Cluster layout: each node is assigned to zone `pveX` with capacity
   `GARAGE_LAYOUT_CAPACITY`; `GARAGE_REPLICATION_FACTOR=3` replicates every chunk
   across all three zones. Layout v1 is applied with `garage layout apply`.
-- VMs get static management IPs `GARAGE_NODE_IP_START`.. (+0..8) on `vmbr1` and a
-  DHCP NIC on `vmbr0` for internet (package installation). Data path is `vmbr1`.
+- VMs get static private/office IPs `GARAGE_NODE_IP_START`.. (+0..8) on `vmbr3`
+  and a DHCP NIC on `vmbr0` for internet (package installation). Data path is
+  `vmbr3`.
 
 ## HAProxy entrypoint (make garage-haproxy / make garage-haproxy-uninstall)
 
 - One Alpine VM `garage-haproxy` (`40201`) with HAProxy and the lab CA package,
   started from the shared Alpine template `40010`.
 - `https://garage.lab.home.arpa` resolves to `GARAGE_HAPROXY_IP`
-  (`172.16.173.21`) on `vmbr1`. `https://garage-admin.lab.home.arpa` goes to the
-  same HAProxy `:443` and is routed by Host header to Garage's built-in web
-  admin UI on the nodes' admin API `:3903`; log in with `GARAGE_ADMIN_TOKEN`
-  from `storage/garage/secrets.env`. HAProxy terminates TLS with the lab wildcard
+  (`172.16.175.21`) on `vmbr3` (office). `https://garage-admin.lab.home.arpa`
+  resolves to `GARAGE_HAPROXY_ADMIN_IP` (`172.16.173.21`) on `vmbr1`
+  (management) and is proxied by HAProxy to Garage's built-in web admin UI on
+  the nodes' admin API `:3903`; log in with `GARAGE_ADMIN_TOKEN` from
+  `storage/garage/secrets.env`. HAProxy terminates TLS with the lab wildcard
   certificate from step-ca (`make certs`) and proxies to all 9 Garage nodes on
   port `3900`, preserving the `Host` header for S3 SigV4, with HTTP health
   checks against Garage's admin API `/health` on port `3903` and retries.
@@ -95,7 +97,7 @@ on the host or on PBS: SSH into any Garage VM and run `garage` there with its
 config file `/etc/garage/garage.toml`.
 
 ```bash
-ssh root@172.16.173.31
+ssh root@172.16.175.31
 garage -c /etc/garage/garage.toml bucket create pbs-backups
 garage -c /etc/garage/garage.toml key create pbs-key
 garage -c /etc/garage/garage.toml bucket allow \
@@ -106,11 +108,11 @@ garage -c /etc/garage/garage.toml key info --show-secret pbs-key
 Or from the host in one line:
 
 ```bash
-ssh root@172.16.173.31 'garage -c /etc/garage/garage.toml bucket create pbs-backups'
+ssh root@172.16.175.31 'garage -c /etc/garage/garage.toml bucket create pbs-backups'
 ```
 
 The S3 endpoint itself is `https://garage.lab.home.arpa` (HAProxy,
-`172.16.173.21:443`), region `garage`. Garage's own documentation for these
+`172.16.175.21:443`), region `garage`. Garage's own documentation for these
 steps:
 
 - Garage CLI reference (bucket/key/node/layout commands):
@@ -133,7 +135,7 @@ TLS fingerprint of the HAProxy wildcard certificate (PBS pins the certificate
 instead of trusting the lab CA):
 
 ```bash
-openssl s_client -connect 172.16.173.21:443 \
+openssl s_client -connect 172.16.175.21:443 \
   -servername garage.lab.home.arpa </dev/null 2>/dev/null |
   openssl x509 -noout -fingerprint -sha256
 ```
@@ -143,7 +145,7 @@ In the PBS UI: **Configuration → Remotes → S3 Endpoints → Add**:
 | Field | Value |
 | --- | --- |
 | ID | `garage` |
-| Endpoint | `172.16.173.21` (or `garage.lab.home.arpa` if PBS resolves lab DNS) |
+| Endpoint | `172.16.175.21` (or `garage.lab.home.arpa` if PBS resolves lab DNS) |
 | Port | `443` |
 | Path Style | enabled |
 | Region | `garage` |
@@ -155,7 +157,7 @@ Equivalent CLI (run on the PBS host/container):
 
 ```bash
 proxmox-backup-manager s3 endpoint create garage \
-  --endpoint 172.16.173.21 --port 443 \
+  --endpoint 172.16.175.21 --port 443 \
   --access-key 'GK...' --secret-key '...' \
   --region garage --path-style true \
   --fingerprint 'XX:XX:...'
@@ -215,7 +217,7 @@ Create a key and grant it access to a bucket (on any Garage node), or reuse an
 existing key such as `pbs-key`:
 
 ```bash
-ssh root@172.16.173.31
+ssh root@172.16.175.31
 garage -c /etc/garage/garage.toml key create rclone
 garage -c /etc/garage/garage.toml key info --show-secret rclone   # Key ID + Secret key
 garage -c /etc/garage/garage.toml bucket allow \
@@ -235,7 +237,7 @@ rclone config create garage s3 \
 ```
 
 - Plain HTTP via a Garage node instead of HAProxy TLS:
-  `endpoint 'http://172.16.173.31:3900'`.
+  `endpoint 'http://172.16.175.31:3900'`.
 - Interactive setup: `rclone config` → `n` (new remote) → `s3` → provider
   `Other` → enter Access Key ID / Secret Access Key → endpoint
   `https://garage.lab.home.arpa` (or node `http://...:3900`) → region `garage`
@@ -260,9 +262,9 @@ Notes:
   `garage` CLI is not a `docker exec` command. From the host run it over SSH:
 
   ```bash
-  ssh root@172.16.173.31 'garage -c /etc/garage/garage.toml key create rclone'
-  ssh root@172.16.173.31 'garage -c /etc/garage/garage.toml key info --show-secret rclone'
-  ssh root@172.16.173.31 'garage -c /etc/garage/garage.toml bucket allow --read --write --owner pbs-backups --key rclone'
+  ssh root@172.16.175.31 'garage -c /etc/garage/garage.toml key create rclone'
+  ssh root@172.16.175.31 'garage -c /etc/garage/garage.toml key info --show-secret rclone'
+  ssh root@172.16.175.31 'garage -c /etc/garage/garage.toml bucket allow --read --write --owner pbs-backups --key rclone'
   ```
 
 - rclone itself can be run from the host (above) or via its Docker image, with

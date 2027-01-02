@@ -54,7 +54,7 @@ pbs-guard:
 		else echo "PBS has chunks but no datastore.cfg; not deleting. Inspect storage/pbs/data/datastore" >&2; exit 1; fi'
 
 network:
-	./scripts/vmbr1.sh host
+	./scripts/vmbr.sh host
 
 # Apply config/technitium.json (created from config/technitium.example.json if
 # missing) to Technitium DNS Server through its REST API.
@@ -113,8 +113,12 @@ proxmox-monitoring-token:
 
 teardown:
 	-docker compose down
-	-@for c in $$(docker network inspect pve-cluster_vmbr1 --format '{{range .Containers}}{{.Name}} {{end}}' 2>/dev/null); do docker network disconnect -f pve-cluster_vmbr1 "$$c" >/dev/null 2>&1 || true; done
-	-@docker network rm pve-cluster_vmbr1 >/dev/null 2>&1 || true
+	-@for net in pve-cluster_vmbr1 pve-cluster_vmbr2 pve-cluster_vmbr3 pve-cluster_vmbr4; do \
+		for c in $$(docker network inspect "$$net" --format '{{range .Containers}}{{.Name}} {{end}}' 2>/dev/null); do \
+			docker network disconnect -f "$$net" "$$c" >/dev/null 2>&1 || true; \
+		done; \
+		docker network rm "$$net" >/dev/null 2>&1 || true; \
+	done
 	-@if command -v dmsetup >/dev/null 2>&1; then for dm in $$(dmsetup ls 2>/dev/null | awk '/^ceph--/ {print $$1}'); do dmsetup remove "$$dm" || true; done; fi
 	-@for dev in $$(losetup -a 2>/dev/null | awk -F': ' '/osd-pve[0-9]+\.img/ {print $$1}'); do losetup -d "$$dev" || true; done
 	@if command -v chattr >/dev/null 2>&1; then chattr -R -i ./storage 2>/dev/null || true; fi

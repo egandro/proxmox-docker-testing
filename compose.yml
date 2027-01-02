@@ -338,7 +338,7 @@ services:
     restart: unless-stopped
 
   capmox-bugfix-registry:
-    image: registry:2
+    image: registry:3
     container_name: capmox-bugfix-registry
     environment:
       REGISTRY_HTTP_ADDR: 0.0.0.0:5000

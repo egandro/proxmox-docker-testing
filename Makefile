@@ -1,4 +1,4 @@
-.PHONY: enforce-password pbs-guard start deploy-ca prepare stop teardown clean mrproper ps logs check network technitium pve-cluster certs pbs cephfs pdm ntfy garage garage-uninstall garage-unninstall garage-haproxy garage-haproxy-uninstall images ca-packages ca-packages-if-needed renew proxmox-monitoring-token
+.PHONY: enforce-password pbs-guard start deploy-ca prepare stop teardown clean mrproper ps logs check network technitium pve-cluster certs pbs cephfs pdm ntfy garage garage-uninstall garage-haproxy garage-haproxy-uninstall images ca-packages ca-packages-if-needed renew proxmox-monitoring-token
 
 # up: deploy-ca network pve-cluster certs pbs pdm ntfy
 up: deploy-ca network technitium pve-cluster certs pbs ntfy
@@ -91,7 +91,7 @@ ntfy:
 garage:
 	./scripts/garage.sh install
 
-garage-uninstall garage-unninstall:
+garage-uninstall:
 	./scripts/garage.sh uninstall
 
 garage-haproxy:

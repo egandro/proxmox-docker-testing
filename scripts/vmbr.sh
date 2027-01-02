@@ -16,11 +16,32 @@ EOF
 }
 
 find_dev() {
-  local bridge="$1" ip="$2"
+  local bridge="$1" ip="$2" mac="${3:-}" dev
+
+  if [ -n "$mac" ]; then
+    dev="$(ip -o link show | awk -v mac="$mac" '
+      {
+        name = $2
+        sub(/:$/, "", name)
+        sub(/@.*/, "", name)
+        for (i = 1; i <= NF; i++) {
+          if ($i == "link/ether" && $(i + 1) == mac) { print name; exit }
+        }
+      }')"
+    if [ -n "$dev" ]; then
+      printf '%s\n' "$dev"
+      return 0
+    fi
+  fi
 
   ip -o -4 addr show |
-    awk -v ip="$ip" -v br="$bridge" '$2 != br && $2 != "lo" && index($4, ip "/") == 1 { print $2; exit }' |
-    cut -d@ -f1
+    awk -v ip="$ip" -v br="$bridge" '
+      {
+        name = $2
+        sub(/:$/, "", name)
+        sub(/@.*/, "", name)
+        if (name != br && name != "lo" && index($4, ip "/") == 1) { print name; exit }
+      }'
 }
 
 find_bridge_port() {
@@ -82,41 +103,42 @@ fix_hosts() {
 }
 
 save_spec() {
-  local bridge="$1" ip="$2" cidr="${3:-}" tmp
+  local bridge="$1" ip="$2" cidr="${3:-}" mac="${4:-}" tmp
 
   tmp="$(mktemp)"
   if [ -f "$state_file" ]; then
     awk -v br="$bridge" '$1 != br { print }' "$state_file" > "$tmp"
   fi
-  printf '%s %s %s\n' "$bridge" "$ip" "${cidr:--}" >> "$tmp"
+  printf '%s %s %s %s\n' "$bridge" "$ip" "${cidr:--}" "${mac:--}" >> "$tmp"
   install -m 0644 "$tmp" "$state_file"
   rm -f "$tmp"
 }
 
 do_link() {
-  local bridge="$1" ip="$2" cidr="${3:-}" dev
+  local bridge="$1" ip="$2" cidr="${3:-}" mac="${4:-}" dev port
 
-  if ip link show dev "$bridge" >/dev/null 2>&1; then
-    if [ -n "$cidr" ] && has_addr "$bridge" "$cidr"; then
-      echo "$bridge already has $cidr."
-      return 0
-    fi
-    if [ -z "$cidr" ] && [ -n "$(find_bridge_port "$bridge")" ]; then
-      echo "$bridge is already up."
-      return 0
-    fi
-  fi
-
-  dev="$(find_dev "$bridge" "$ip")"
+  dev="$(find_dev "$bridge" "$ip" "$mac")"
   if [ -z "$dev" ]; then
     echo "Could not find interface with $ip for $bridge." >&2
     return 1
   fi
 
-  ip addr flush dev "$dev"
-  ip link set "$dev" up
   ip link add "$bridge" type bridge 2>/dev/null || true
-  ip link set "$dev" master "$bridge"
+
+  # Drop stale Docker uplinks from this bridge (keep VM taps/firewall ports).
+  while read -r port; do
+    [ -n "$port" ] || continue
+    [ "$port" = "$dev" ] && continue
+    case "$port" in
+      eth*|net*) ip link set dev "$port" nomaster ;;
+    esac
+  done < <(ip -o link show master "$bridge" 2>/dev/null |
+    awk -F': ' '{ print $2 }' | cut -d@ -f1)
+
+  ip addr flush dev "$dev"
+  ip link set dev "$dev" up
+  ip link set dev "$dev" nomaster 2>/dev/null || true
+  ip link set dev "$dev" master "$bridge"
   if [ -n "$cidr" ]; then
     ip addr replace "$cidr" dev "$bridge"
   fi
@@ -130,30 +152,55 @@ do_link() {
 }
 
 link() {
-  local bridge="${1:-}" ip="${2:-}" cidr="${3:-}"
+  local bridge="${1:-}" ip="${2:-}" cidr="${3:-}" dev mac
 
   [ -n "$bridge" ] && [ -n "$ip" ] || usage
 
+  dev="$(find_dev "$bridge" "$ip" "")"
+  if [ -z "$dev" ]; then
+    mac="$(awk -v br="$bridge" '$1 == br { print $4; exit }' "$state_file" 2>/dev/null || true)"
+    [ "$mac" = "-" ] && mac=""
+    dev="$(find_dev "$bridge" "$ip" "$mac")"
+  fi
+  if [ -z "$dev" ]; then
+    echo "Could not find interface with $ip for $bridge." >&2
+    return 1
+  fi
+  mac="$(cat "/sys/class/net/$dev/address" 2>/dev/null || true)"
+
   install_hook
-  save_spec "$bridge" "$ip" "$cidr"
   fix_hosts "$bridge" "$ip"
-  do_link "$bridge" "$ip" "$cidr"
+  save_spec "$bridge" "$ip" "$cidr" "$mac"
+  do_link "$bridge" "$ip" "$cidr" "$mac"
 }
 
 restore() {
-  local bridge ip cidr
+  local bridge ip cidr mac dev
 
   if [ ! -f "$state_file" ]; then
     echo "Missing $state_file; run 'make network'." >&2
     return 1
   fi
 
-  while read -r bridge ip cidr; do
+  while read -r bridge ip cidr mac; do
     [ -n "$bridge" ] || continue
     [ "$cidr" = "-" ] && cidr=""
+    [ "$mac" = "-" ] && mac=""
+    dev="$(find_dev "$bridge" "$ip" "$mac")"
+    if [ -z "$dev" ]; then
+      echo "Could not find interface with $ip for $bridge." >&2
+      return 1
+    fi
+    mac="$(cat "/sys/class/net/$dev/address" 2>/dev/null || true)"
     fix_hosts "$bridge" "$ip"
-    do_link "$bridge" "$ip" "$cidr"
+    save_spec "$bridge" "$ip" "$cidr" "$mac"
+    do_link "$bridge" "$ip" "$cidr" "$mac"
   done < "$state_file"
+}
+
+lock() {
+  exec 9>/run/vmbr.lock
+  flock 9
 }
 
 comment_text() {
@@ -333,17 +380,21 @@ case "${1:-}" in
     ;;
   link)
     shift
+    lock
     link "${1:-}" "${2:-}" "${3:-}"
     ;;
   all)
     shift
+    lock
     all "${1:-}" "${2:-}" "${3:-}"
     ;;
   restore)
+    lock
     restore
     ;;
   comment)
     shift
+    lock
     ensure_comment "${1:-}" "${2:-}"
     ;;
   *)

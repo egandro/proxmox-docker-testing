@@ -104,6 +104,7 @@ garage-haproxy-uninstall:
 # 	$(MAKE) -f Makefile.images build-pve build-pbs build-pdm
 images:
 	$(MAKE) -f Makefile.images build-pve build-pbs
+	@echo "If the PVE cluster is already running, run 'make cephfs' after recreating the containers."
 
 renew: certs
 

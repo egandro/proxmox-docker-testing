@@ -5,10 +5,13 @@
 # branch defaults here when that happens.
 #
 # Defaults match the current feature branches:
-#   PVE       -> refactor/ssh-simplify
+#   PVE       -> mymain (ssh-simplify + fake watchdog-mux)
 #   PBS/PDM/PMG -> feat/ssh
 #
 # Missing repositories are cloned via HTTPS.
+#
+# If the PVE cluster is already running, run `make cephfs` after rebuilding
+# the images and recreating the PVE containers.
 #
 # Run with:
 #   make -f Makefile.images build
@@ -21,7 +24,7 @@
 ROOT ?= ..
 
 BRANCH ?= feat/ssh
-PVE_BRANCH ?= refactor/ssh-simplify
+PVE_BRANCH ?= mymain
 PBS_BRANCH ?= $(BRANCH)
 PDM_BRANCH ?= $(BRANCH)
 PMG_BRANCH ?= $(BRANCH)

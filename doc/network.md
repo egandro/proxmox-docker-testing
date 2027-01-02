@@ -6,8 +6,8 @@
 | --- | --- | --- | --- | --- |
 | `vmbr0` | NAT egress | `172.30.0.0/24` | no | per-PVE outbound internet |
 | `vmbr1` | management | `172.16.173.0/24` | no | PVE API/SSH, PBS, CA, ntfy, jumphost, Technitium admin, Garage admin UI, `capmox-bugfix-registry` |
-| `vmbr2` | fabric | `172.16.174.0/24` | no | Ceph, VM/CNI east-west |
-| `vmbr3` | private/office | `172.16.175.0/24` | yes `.100-.199` | Technitium DNS/DHCP `.10`, PBS `.14`, jumphost `.20`, Garage S3 `.21`, Garage nodes `.31-.39`, office ingress VIPs |
+| `vmbr2` | fabric | `172.16.174.0/24` | no | Ceph, Garage nodes `.31-.39`, HAProxy backend `.20`, VM/CNI east-west |
+| `vmbr3` | private/office | `172.16.175.0/24` | yes `.100-.199` | Technitium DNS/DHCP `.10`, PBS `.14`, jumphost `.20`, Garage S3 `.21`, office ingress VIPs |
 | `vmbr4` | public | `172.16.176.0/24` | no | public ingress VIPs |
 
 Each `vmbrN` (N=1–4) is a Docker Compose `internal: true` network plus a Linux
@@ -60,7 +60,8 @@ TECHNITIUM_VMBR1_IP=172.16.173.10
 TECHNITIUM_VMBR3_IP=172.16.175.10
 GARAGE_HAPROXY_IP=172.16.175.21
 GARAGE_HAPROXY_ADMIN_IP=172.16.173.21
-GARAGE_NODE_IP_START=172.16.175.31
+GARAGE_HAPROXY_FABRIC_IP=172.16.174.20
+GARAGE_NODE_IP_START=172.16.174.31
 ```
 
 ## DNS / DHCP

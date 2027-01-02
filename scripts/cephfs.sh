@@ -124,6 +124,32 @@ for node in "${node_list[@]}"; do
     '[ -e /etc/ceph/ceph.conf ] || ln -s /etc/pve/ceph.conf /etc/ceph/ceph.conf'
 done
 
+# Re-enable and start persisted daemons after a container/image rebuild.
+for node in "${node_list[@]}"; do
+  docker exec "$node" sh -c '
+    systemctl daemon-reload
+    for type in mon mgr mds osd; do
+      for d in /var/lib/ceph/$type/ceph-*; do
+        [ -d "$d" ] || continue
+        id="${d##*/ceph-}"
+        systemctl enable "ceph-$type@$id.service" >/dev/null 2>&1 || true
+      done
+    done
+    for type in mon mgr mds; do
+      for d in /var/lib/ceph/$type/ceph-*; do
+        [ -d "$d" ] || continue
+        id="${d##*/ceph-}"
+        systemctl start "ceph-$type@$id.service" >/dev/null 2>&1 || true
+      done
+    done
+    for d in /var/lib/ceph/osd/ceph-*; do
+      [ -d "$d" ] || continue
+      id="${d##*/ceph-}"
+      systemctl start "ceph-osd@$id.service" >/dev/null 2>&1 || true
+    done
+  '
+done
+
 mon_created=false
 for node in "${node_list[@]}"; do
   if docker exec "$node" test -d "/var/lib/ceph/mon/ceph-$node"; then

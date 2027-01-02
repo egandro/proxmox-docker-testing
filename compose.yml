@@ -63,6 +63,7 @@ services:
       - ./storage/pve1/data:/var/lib/vz
       - ./storage/pve1/config:/var/lib/pve-cluster
       - ./storage/pve1/corosync:/etc/corosync
+      - ./storage/pve1/ceph:/var/lib/ceph
       - ./storage/fakeloops:/storage/fakeloops
       - ./storage/talos-images:/storage/talos-images
       - ./storage/local-zfs-pve1:/storage/local-zfs
@@ -114,6 +115,7 @@ services:
       - ./storage/pve2/data:/var/lib/vz
       - ./storage/pve2/config:/var/lib/pve-cluster
       - ./storage/pve2/corosync:/etc/corosync
+      - ./storage/pve2/ceph:/var/lib/ceph
       - ./storage/fakeloops:/storage/fakeloops
       - ./storage/talos-images:/storage/talos-images
       - ./storage/local-zfs-pve2:/storage/local-zfs
@@ -165,6 +167,7 @@ services:
       - ./storage/pve3/data:/var/lib/vz
       - ./storage/pve3/config:/var/lib/pve-cluster
       - ./storage/pve3/corosync:/etc/corosync
+      - ./storage/pve3/ceph:/var/lib/ceph
       - ./storage/fakeloops:/storage/fakeloops
       - ./storage/talos-images:/storage/talos-images
       - ./storage/local-zfs-pve3:/storage/local-zfs

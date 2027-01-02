@@ -43,9 +43,9 @@ HAProxy VM that can move between PVE nodes.
 - Cluster layout: each node is assigned to zone `pveX` with capacity
   `GARAGE_LAYOUT_CAPACITY`; `GARAGE_REPLICATION_FACTOR=3` replicates every chunk
   across all three zones. Layout v1 is applied with `garage layout apply`.
-- VMs get static private/office IPs `GARAGE_NODE_IP_START`.. (+0..8) on `vmbr3`
-  and a DHCP NIC on `vmbr0` for internet (package installation). Data path is
-  `vmbr3`.
+- VMs get static fabric IPs `GARAGE_NODE_IP_START`.. (+0..8) on `vmbr2` and a
+  DHCP NIC on `vmbr0` for internet (package installation). Data path is
+  `vmbr2`.
 
 ## HAProxy entrypoint (make garage-haproxy / make garage-haproxy-uninstall)
 
@@ -66,6 +66,8 @@ HAProxy VM that can move between PVE nodes.
   pool `vms`), not CephFS: Proxmox's CephFS storage plugin only supports
   `vztmpl,iso,backup,snippets`, not `images`, so a VM disk cannot live on
   CephFS. Ceph RBD `ceph` is accessible from pve1/pve2/pve3, which lets the VM
+  start or migrate on any PVE node.
+- T
   start or migrate on any PVE node.
 - The VM is registered with the Proxmox HA manager (`ha-manager add vm:40201`,
   `state started`, `max_relocate 2`, `max_restart 2`) so it can restart/migrate
@@ -97,7 +99,7 @@ on the host or on PBS: SSH into any Garage VM and run `garage` there with its
 config file `/etc/garage/garage.toml`.
 
 ```bash
-ssh root@172.16.175.31
+ssh root@172.16.174.31
 garage -c /etc/garage/garage.toml bucket create pbs-backups
 garage -c /etc/garage/garage.toml key create pbs-key
 garage -c /etc/garage/garage.toml bucket allow \
@@ -108,7 +110,7 @@ garage -c /etc/garage/garage.toml key info --show-secret pbs-key
 Or from the host in one line:
 
 ```bash
-ssh root@172.16.175.31 'garage -c /etc/garage/garage.toml bucket create pbs-backups'
+ssh root@172.16.174.31 'garage -c /etc/garage/garage.toml bucket create pbs-backups'
 ```
 
 The S3 endpoint itself is `https://garage.lab.home.arpa` (HAProxy,
@@ -217,7 +219,7 @@ Create a key and grant it access to a bucket (on any Garage node), or reuse an
 existing key such as `pbs-key`:
 
 ```bash
-ssh root@172.16.175.31
+ssh root@172.16.174.31
 garage -c /etc/garage/garage.toml key create rclone
 garage -c /etc/garage/garage.toml key info --show-secret rclone   # Key ID + Secret key
 garage -c /etc/garage/garage.toml bucket allow \
@@ -237,7 +239,7 @@ rclone config create garage s3 \
 ```
 
 - Plain HTTP via a Garage node instead of HAProxy TLS:
-  `endpoint 'http://172.16.175.31:3900'`.
+  `endpoint 'http://172.16.174.31:3900'`.
 - Interactive setup: `rclone config` → `n` (new remote) → `s3` → provider
   `Other` → enter Access Key ID / Secret Access Key → endpoint
   `https://garage.lab.home.arpa` (or node `http://...:3900`) → region `garage`
@@ -262,9 +264,9 @@ Notes:
   `garage` CLI is not a `docker exec` command. From the host run it over SSH:
 
   ```bash
-  ssh root@172.16.175.31 'garage -c /etc/garage/garage.toml key create rclone'
-  ssh root@172.16.175.31 'garage -c /etc/garage/garage.toml key info --show-secret rclone'
-  ssh root@172.16.175.31 'garage -c /etc/garage/garage.toml bucket allow --read --write --owner pbs-backups --key rclone'
+  ssh root@172.16.174.31 'garage -c /etc/garage/garage.toml key create rclone'
+  ssh root@172.16.174.31 'garage -c /etc/garage/garage.toml key info --show-secret rclone'
+  ssh root@172.16.174.31 'garage -c /etc/garage/garage.toml bucket allow --read --write --owner pbs-backups --key rclone'
   ```
 
 - rclone itself can be run from the host (above) or via its Docker image, with

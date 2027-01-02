@@ -11,6 +11,9 @@ Manager, a jump host, and a local `step-ca`.
 >
 > This builds PVE, PBS, and PDM from our fork/PR branches. Use
 > `make -f Makefile.images build` to build PVE, PBS, PDM, and PMG.
+>
+> If the PVE cluster is already running, run `make cephfs` after rebuilding
+> the images and recreating the PVE containers.
 
 ## Quick start
 

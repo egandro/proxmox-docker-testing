@@ -26,9 +26,9 @@ DATA_DISK_GB="${GARAGE_DATA_DISK_GB:-32}"
 DATA_FS="${GARAGE_DATA_FS:-ext4}"
 ALPINE_VERSION="${GARAGE_ALPINE_VERSION:-3.23.4}"
 IMAGE_URL="${GARAGE_ALPINE_IMAGE_URL:-https://dl-cdn.alpinelinux.org/alpine/v3.23/releases/cloud/nocloud_alpine-3.23.4-x86_64-bios-cloudinit-r0.qcow2}"
-BRIDGE="${GARAGE_BRIDGE:-vmbr3}"
-DNS_SERVER="${GARAGE_DNS:-${TECHNITIUM_VMBR3_IP:-172.16.175.10}}"
-IP_START="${GARAGE_NODE_IP_START:-172.16.175.31}"
+BRIDGE="${GARAGE_BRIDGE:-vmbr2}"
+DNS_SERVER="${GARAGE_DNS:-172.30.0.1}"
+IP_START="${GARAGE_NODE_IP_START:-172.16.174.31}"
 PREFIX_LEN="${GARAGE_NODE_PREFIX_LEN:-24}"
 REPLICATION_FACTOR="${GARAGE_REPLICATION_FACTOR:-3}"
 CAPACITY="${GARAGE_LAYOUT_CAPACITY:-30G}"
@@ -148,7 +148,7 @@ ensure_template() {
     pve_exec "$pve" "qm destroy $tpl --purge 1 --destroy-unreferenced-disks 1 --skiplock 1" >/dev/null 2>&1 || true
   fi
   log "$pve: creating Garage Alpine template $tpl"
-  pve_exec "$pve" "qm create $tpl --name garage-alpine-template --memory 512 --cores 1 --ostype l26 --scsihw virtio-scsi-single --net0 virtio,bridge=vmbr0 --net1 virtio,bridge=${BRIDGE} --serial0 socket --agent enabled=1 --onboot 0 --tags garage,template"
+  pve_exec "$pve" "qm create $tpl --name garage-alpine-template --memory 512 --cores 1 --ostype l26 --scsihw virtio-scsi-single --net0 virtio,bridge=vmbr0 --net1 virtio,bridge=${BRIDGE} --serial0 socket --vga serial0 --agent enabled=1 --onboot 0 --tags garage,template"
   pve_exec "$pve" "cat > /storage/local-zfs/garage-alpine.qcow2" < "$IMAGE_FILE"
   local out volume
   out="$(pve_exec "$pve" "qm disk import $tpl /storage/local-zfs/garage-alpine.qcow2 local-zfs --format qcow2" 2>&1)" || die "disk import failed on $pve: $out"
@@ -219,8 +219,20 @@ provision_vm() {
   ssh_vm "$ip" 'cat > /tmp/garage.new && chmod 0755 /tmp/garage.new' < "$GARAGE_BIN"
   ssh_vm "$ip" 'sh -s' <<EOF2
 set -eu
-apk update >/dev/null
-apk add --no-cache e2fsprogs util-linux openssl ca-certificates >/dev/null
+# cloud-init/boot may still hold the apk database lock right after SSH opens
+retry_apk() {
+  tries=0
+  while [ "\$tries" -lt 60 ]; do
+    if "\$@"; then
+      return 0
+    fi
+    tries=\$((tries + 1))
+    sleep 2
+  done
+  return 1
+}
+retry_apk apk update >/dev/null
+retry_apk apk add --no-cache e2fsprogs util-linux openssl ca-certificates >/dev/null
 if ! blkid /dev/sdb >/dev/null 2>&1; then
   mkfs.ext4 -F -L garage-data /dev/sdb >/dev/null
 fi

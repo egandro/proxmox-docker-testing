@@ -156,8 +156,50 @@ restore() {
   done < "$state_file"
 }
 
+comment_text() {
+  case "$1" in
+    vmbr0) echo "outbound NAT" ;;
+    vmbr1) echo "management" ;;
+    vmbr2) echo "fabric" ;;
+    vmbr3) echo "private/office" ;;
+    vmbr4) echo "public" ;;
+  esac
+}
+
+ensure_comment() {
+  local bridge="$1" text="$2" tmp
+
+  [ -n "$text" ] || return 0
+  tmp="$(mktemp)"
+  awk -v br="$bridge" -v text="$text" '
+    { lines[NR] = $0 }
+    END {
+      start = 0
+      for (i = 1; i <= NR; i++) {
+        if (lines[i] == "iface " br || lines[i] ~ "^iface " br " ") { start = i; break }
+      }
+      if (!start) {
+        for (i = 1; i <= NR; i++) print lines[i]
+        exit
+      }
+      end = start
+      while (end < NR && (lines[end + 1] ~ /^[[:space:]]/ || lines[end + 1] ~ /^#/)) end++
+      for (i = 1; i <= NR; i++) {
+        if (i >= start && i <= end && lines[i] ~ /^[[:space:]]*#/) {
+          if (i == end) print "#" text
+          continue
+        }
+        print lines[i]
+        if (i == end) print "#" text
+      }
+    }
+  ' /etc/network/interfaces > "$tmp"
+  cat "$tmp" > /etc/network/interfaces
+  rm -f "$tmp"
+}
+
 config() {
-  local bridge="$1" cidr="${2:-}" dev tmp
+  local bridge="$1" cidr="${2:-}" dev tmp comment
 
   dev="$(find_bridge_port "$bridge")"
   if [ -z "$dev" ]; then
@@ -165,11 +207,14 @@ config() {
     return 1
   fi
 
+  comment="$(comment_text "$bridge")"
   tmp="$(mktemp)"
   awk -v br="$bridge" '
     $0 == "auto " br { skip = 1; next }
     $0 ~ "^iface " br "([[:space:]]|$)" { skip = 1; next }
     skip && /^[[:space:]]/ { next }
+    skip && /^#/ { next }
+    skip && /^$/ { next }
     skip { skip = 0 }
     { print }
   ' /etc/network/interfaces > "$tmp"
@@ -196,6 +241,7 @@ EOF
     echo "    bridge-ports $dev"
     echo "    bridge-stp off"
     echo "    bridge-fd 0"
+    [ -n "$comment" ] && echo "#$comment"
   } >> /etc/network/interfaces
 
   if [ -n "$cidr" ]; then
@@ -277,6 +323,7 @@ host() {
       echo "==> $name $bridge${cidr:+ ($cidr)}"
       docker exec "$name" /bin/bash /usr/local/bin/scripts/vmbr.sh all "${args[@]}"
     done
+    docker exec "$name" /bin/bash /usr/local/bin/scripts/vmbr.sh comment vmbr0 "$(comment_text vmbr0)"
   done
 }
 
@@ -294,6 +341,10 @@ case "${1:-}" in
     ;;
   restore)
     restore
+    ;;
+  comment)
+    shift
+    ensure_comment "${1:-}" "${2:-}"
     ;;
   *)
     usage
